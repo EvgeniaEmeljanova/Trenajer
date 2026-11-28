@@ -477,6 +477,8 @@ export default function Home() {
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
   const [ivArmTourniquetPosition, setIvArmTourniquetPosition] = useState('');
+  const [ivArmVeinSelected, setIvArmVeinSelected] = useState(false);
+  const [ivArmVeinModalOpen, setIvArmVeinModalOpen] = useState(false);
   const [ivArmPulseChecked, setIvArmPulseChecked] = useState(false);
   const [ivArmFirstSkinPrep, setIvArmFirstSkinPrep] = useState(false);
   const [ivArmSecondSkinPrep, setIvArmSecondSkinPrep] = useState(false);
@@ -1841,6 +1843,8 @@ export default function Home() {
     const tourniquetCorrect = ivArmTourniquetPosition === 'middle';
     const armHotspots: IVRoomHotspot[] = !ivPatientSleeveRaised
       ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
+      : !ivArmVeinSelected
+      ? [{ id: 'examine', label: 'Осмотреть вены и выбрать подходящую', x: 54, y: 65, w: 28, h: 22 }]
       : [
       { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
       { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: tourniquetCorrect },
@@ -1851,6 +1855,11 @@ export default function Home() {
       ...(ivArmFirstBloodReturn && !ivArmTourniquetReleased ? [{ id: 'release', label: 'Снять жгут', x: 47, y: 49, w: 9, h: 8 }] : []),
     ];
     const handleArmRoomClick = (id: string) => {
+      if (id === 'examine' && ivPatientSleeveRaised && !ivArmVeinSelected) {
+        setIvArmVeinModalOpen(true);
+        setIvArmFeedback('Осмотрите руку крупным планом и выберите подходящую вену для инъекции.');
+        return;
+      }
       if (id === 'sleeve' && !ivPatientSleeveRaised) {
         setIvPatientSleeveRaised(true);
         setIvArmFeedback('Пациент засучил рукав выше локтевого сгиба. Область венепункции открыта.');
@@ -1895,7 +1904,22 @@ export default function Home() {
             <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ВНУТРИВЕННАЯ ИНЪЕКЦИЯ</p><h1 className="text-2xl md:text-3xl font-bold">Подготовка руки и венепункция</h1></div>
             <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
-          <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={ivPatientSleeveRaised ? "/iv-procedure-room.png" : "/iv-arm-sleeve.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Последовательно наложите жгут, проверьте пульс, обработайте кожу дважды и выполните венепункцию.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
+          <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={ivPatientSleeveRaised ? "/iv-procedure-room.png" : "/iv-arm-sleeve.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Сначала осмотрите вены и выберите подходящую. Затем выполните последующие действия на руке пациента.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
+          {ivArmVeinModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+              <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <div className="flex items-center justify-between gap-3 border-b border-sky-100 px-4 py-3 sm:px-6">
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-sky-700">Пункт 49</p><h2 className="text-lg font-bold text-slate-900 sm:text-xl">Осмотрите вены и выберите подходящую для инъекции</h2></div>
+                  <button type="button" onClick={() => setIvArmVeinModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
+                </div>
+                <button type="button" onClick={() => { setIvArmVeinSelected(true); setIvArmVeinModalOpen(false); setIvArmFeedback('Вена осмотрена и выбрана. Переходите к следующему действию алгоритма.'); }} className="group relative min-h-0 flex-1 cursor-crosshair overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Выбрать подходящую вену на руке пациента">
+                  <img src="/iv-arm-vein-examination.png" alt="Крупный план руки пациента для осмотра вен" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Нажмите на выбранную вену</span>
+                </button>
+                <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">После выбора тренажёр зафиксирует выполнение пункта 49. Отдельный балл за этот учебный шаг не начисляется.</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
