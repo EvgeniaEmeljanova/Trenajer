@@ -1484,13 +1484,6 @@ export default function Home() {
         setIvHandHygienePhase('before');
         return;
       }
-      if (ivCurrentCriterion === 7) {
-        setIvAnswers(prev => ({ ...prev, iv_06: true }));
-        setIvActionFlags(prev => ({ ...prev, iv_06: true }));
-        setIvPrepFeedback('Гигиеническая обработка рук выполнена.');
-        setIvCurrentCriterion(0);
-        setStage('iv_prep');
-      }
     };
     const handlePatientOption = (message: string) => {
       const reply = (text:string, audio?:string) => {
@@ -1575,6 +1568,7 @@ export default function Home() {
             <div><p className="text-sm font-semibold text-blue-300">СТАНЦИЯ 3 · НАЧАЛО МАНИПУЛЯЦИИ</p><h1 className="text-2xl md:text-3xl font-bold text-white">Пациент и подготовка к процедуре</h1></div>
             <div className="rounded-xl border border-gray-600 bg-gray-800 px-4 py-2 text-center"><p className="text-xs text-gray-400">Осталось времени</p><p className="text-2xl font-bold tabular-nums text-blue-300">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
+          <IVHandHygieneModal open={ivHandHygienePhase === 'before'} phase="before" onClose={() => setIvHandHygienePhase(null)} onComplete={() => { setIvHandHygienePhase(null); setIvAnswers(prev => ({ ...prev, iv_06: true })); setIvActionFlags(prev => ({ ...prev, iv_06: true })); setIvPrepFeedback('Будем считать, что руки обработаны гигиеническим способом.'); setIvCurrentCriterion(0); setStage('iv_prep'); }} />
           <IVRoomScene phase="" imageSrc={ivPatientSeated ? "/iv-procedure-room.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле" : "Пациент только что вошёл в процедурный кабинет"} hotspots={contactHotspots} onHotspotClick={handleContactClick} patientSpeech={ivPatientBubble} overlay={<>{ivPatientChatOpen && <div className="rounded-xl border border-sky-300/70 bg-slate-900/95 p-3 shadow-xl"><div className="flex flex-wrap gap-2">{patientOptions.map((option,index) => <button key={index} type="button" onClick={() => handlePatientOption(option)} className="rounded-lg border border-sky-400/50 bg-slate-700 px-3 py-2 text-left text-xs font-medium text-white transition hover:border-sky-300 hover:bg-slate-600">{option}</button>)}</div></div>}{ivPrepFeedback && <div className="mt-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-emerald-800 shadow">{ivPrepFeedback}</div>}</>} />
           {runMode === 'training' && (
             <div className="fixed bottom-8 left-4 z-40 flex w-[min(92vw,360px)] items-end gap-3">
