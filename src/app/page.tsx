@@ -479,6 +479,8 @@ export default function Home() {
   const [ivArmTourniquetPosition, setIvArmTourniquetPosition] = useState('');
   const [ivArmVeinSelected, setIvArmVeinSelected] = useState(false);
   const [ivArmVeinModalOpen, setIvArmVeinModalOpen] = useState(false);
+  const [ivArmElbowPadPlaced, setIvArmElbowPadPlaced] = useState(false);
+  const [ivArmElbowPadModalOpen, setIvArmElbowPadModalOpen] = useState(false);
   const [ivArmPulseChecked, setIvArmPulseChecked] = useState(false);
   const [ivArmFirstSkinPrep, setIvArmFirstSkinPrep] = useState(false);
   const [ivArmSecondSkinPrep, setIvArmSecondSkinPrep] = useState(false);
@@ -1845,6 +1847,8 @@ export default function Home() {
       ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
       : !ivArmVeinSelected
       ? [{ id: 'examine', label: 'Осмотреть вены и выбрать подходящую', x: 54, y: 65, w: 28, h: 22 }]
+      : !ivArmElbowPadPlaced
+      ? [{ id: 'elbow-pad', label: 'Положить подушечку для забора крови под локоть', x: 54, y: 67, w: 25, h: 18 }]
       : [
       { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
       { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: tourniquetCorrect },
@@ -1858,6 +1862,11 @@ export default function Home() {
       if (id === 'examine' && ivPatientSleeveRaised && !ivArmVeinSelected) {
         setIvArmVeinModalOpen(true);
         setIvArmFeedback('Осмотрите руку крупным планом и выберите подходящую вену для инъекции.');
+        return;
+      }
+      if (id === 'elbow-pad' && ivArmVeinSelected && !ivArmElbowPadPlaced) {
+        setIvArmElbowPadModalOpen(true);
+        setIvArmFeedback('Подготовьте подушечку для забора крови и разместите её под локтевым сгибом пациента.');
         return;
       }
       if (id === 'sleeve' && !ivPatientSleeveRaised) {
@@ -1917,6 +1926,21 @@ export default function Home() {
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Нажмите на выбранную вену</span>
                 </button>
                 <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">После выбора тренажёр зафиксирует выполнение пункта 49. Отдельный балл за этот учебный шаг не начисляется.</p>
+              </div>
+            </div>
+          )}
+          {ivArmElbowPadModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+              <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <div className="flex items-center justify-between gap-3 border-b border-sky-100 px-4 py-3 sm:px-6">
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-sky-700">Пункт 50</p><h2 className="text-lg font-bold text-slate-900 sm:text-xl">Разместите подушечку для забора крови под локтем пациента</h2></div>
+                  <button type="button" onClick={() => setIvArmElbowPadModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
+                </div>
+                <button type="button" onClick={() => { setIvArmElbowPadPlaced(true); setIvArmElbowPadModalOpen(false); setIvArmFeedback('Подушечка для забора крови размещена под локтевым сгибом пациента. Переходите к проверке пульса.'); }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить размещение подушечки под локтем пациента">
+                  <img src="/iv-arm-elbow-pad.png" alt="Подушечка для забора крови, размещённая под локтем пациента" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Подушечка размещена под локтем</span>
+                </button>
+                <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">Это учебный шаг алгоритма. Отдельный балл не начисляется; он входит в последовательность подготовки руки.</p>
               </div>
             </div>
           )}
