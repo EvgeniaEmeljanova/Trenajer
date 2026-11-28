@@ -461,6 +461,7 @@ export default function Home() {
   const [ivGreetingSent, setIvGreetingSent] = useState(false);
   const [ivIdentityResponseReceived, setIvIdentityResponseReceived] = useState(false);
   const [ivPatientSeated, setIvPatientSeated] = useState(false);
+  const [ivPatientSleeveRaised, setIvPatientSleeveRaised] = useState(false);
   const [ivPatientBubble, setIvPatientBubble] = useState('');
   const [ivAkkredikHint, setIvAkkredikHint] = useState(false);
   const [ivCurrentCriterion, setIvCurrentCriterion] = useState(0);
@@ -1569,7 +1570,7 @@ export default function Home() {
             <div className="rounded-xl border border-gray-600 bg-gray-800 px-4 py-2 text-center"><p className="text-xs text-gray-400">Осталось времени</p><p className="text-2xl font-bold tabular-nums text-blue-300">{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
           <IVHandHygieneModal open={ivHandHygienePhase === 'before'} phase="before" onClose={() => setIvHandHygienePhase(null)} onComplete={() => { setIvHandHygienePhase(null); setIvAnswers(prev => ({ ...prev, iv_06: true })); setIvActionFlags(prev => ({ ...prev, iv_06: true })); setIvPrepFeedback('Будем считать, что руки обработаны гигиеническим способом.'); setIvCurrentCriterion(0); setStage('iv_prep'); }} />
-          <IVRoomScene phase="" imageSrc={ivPatientSeated ? "/iv-procedure-room.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле" : "Пациент только что вошёл в процедурный кабинет"} hotspots={contactHotspots} onHotspotClick={handleContactClick} patientSpeech={ivPatientBubble} overlay={<>{ivPatientChatOpen && <div className="rounded-xl border border-sky-300/70 bg-slate-900/95 p-3 shadow-xl"><div className="flex flex-wrap gap-2">{patientOptions.map((option,index) => <button key={index} type="button" onClick={() => handlePatientOption(option)} className="rounded-lg border border-sky-400/50 bg-slate-700 px-3 py-2 text-left text-xs font-medium text-white transition hover:border-sky-300 hover:bg-slate-600">{option}</button>)}</div></div>}{ivPrepFeedback && <div className="mt-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-emerald-800 shadow">{ivPrepFeedback}</div>}</>} />
+          <IVRoomScene phase="" imageSrc={ivPatientSeated ? "/iv-arm-sleeve.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле" : "Пациент только что вошёл в процедурный кабинет"} hotspots={contactHotspots} onHotspotClick={handleContactClick} patientSpeech={ivPatientBubble} overlay={<>{ivPatientChatOpen && <div className="rounded-xl border border-sky-300/70 bg-slate-900/95 p-3 shadow-xl"><div className="flex flex-wrap gap-2">{patientOptions.map((option,index) => <button key={index} type="button" onClick={() => handlePatientOption(option)} className="rounded-lg border border-sky-400/50 bg-slate-700 px-3 py-2 text-left text-xs font-medium text-white transition hover:border-sky-300 hover:bg-slate-600">{option}</button>)}</div></div>}{ivPrepFeedback && <div className="mt-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-emerald-800 shadow">{ivPrepFeedback}</div>}</>} />
           {runMode === 'training' && (
             <div className="fixed bottom-8 left-4 z-40 flex w-[min(92vw,360px)] items-end gap-3">
               <img src="/helper.png" alt="Аккредик" className="h-24 w-24 shrink-0 object-contain drop-shadow-xl" />
@@ -1628,6 +1629,7 @@ export default function Home() {
                     setIvActionFlags(prev => ({ ...prev, iv_02: true }));
                     setIvPrepFeedback('ФИО и возраст совпадают. Теперь предложите пациенту присесть.');
                     setIvPatientSeated(false);
+      setIvPatientSleeveRaised(false);
                     setIvPatientBubble('');
                     setIvCurrentCriterion(2);
                   }} className="rounded-xl bg-sky-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-900">Данные совпадают — подтвердить</button></div>
@@ -1781,7 +1783,7 @@ export default function Home() {
             <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ИНТЕРАКТИВНЫЙ ЭТАП 1</p><h1 className="text-2xl md:text-3xl font-bold">Подготовка препарата</h1></div>
             <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
-          <IVRoomScene phase="Подготовка препарата" hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={<div>{ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened && <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Выберите объём шприца по назначению</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div>}</div>} />
+          <IVRoomScene phase="Подготовка препарата" imageSrc="/iv-arm-sleeve.png" hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={<div>{ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened && <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Выберите объём шприца по назначению</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div>}</div>} />
           {ivPrescriptionOpen && (
             <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label="Лист назначения">
               <div className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-2xl">
@@ -1828,7 +1830,9 @@ export default function Home() {
 
   if (stage === 'iv_arm') {
     const tourniquetCorrect = ivArmTourniquetPosition === 'middle';
-    const armHotspots: IVRoomHotspot[] = [
+    const armHotspots: IVRoomHotspot[] = !ivPatientSleeveRaised
+      ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
+      : [
       { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
       { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: tourniquetCorrect },
       { id: 'lower', label: 'Нижняя треть плеча', x: 48, y: 66, w: 12, h: 9, done: ivArmTourniquetPosition === 'lower' },
@@ -1838,6 +1842,11 @@ export default function Home() {
       ...(ivArmFirstBloodReturn && !ivArmTourniquetReleased ? [{ id: 'release', label: 'Снять жгут', x: 47, y: 49, w: 9, h: 8 }] : []),
     ];
     const handleArmRoomClick = (id: string) => {
+      if (id === 'sleeve' && !ivPatientSleeveRaised) {
+        setIvPatientSleeveRaised(true);
+        setIvArmFeedback('Пациент засучил рукав выше локтевого сгиба. Область венепункции открыта.');
+        return;
+      }
       if (['upper','middle','lower'].includes(id)) {
         setIvArmTourniquetPosition(id);
         setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
@@ -1877,7 +1886,7 @@ export default function Home() {
             <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ВНУТРИВЕННАЯ ИНЪЕКЦИЯ</p><h1 className="text-2xl md:text-3xl font-bold">Подготовка руки и венепункция</h1></div>
             <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
-          <IVRoomScene phase="Подготовка руки пациента и венепункция" hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Последовательно наложите жгут, проверьте пульс, обработайте кожу дважды и выполните венепункцию.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
+          <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={ivPatientSleeveRaised ? "/iv-procedure-room.png" : "/iv-arm-sleeve.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Последовательно наложите жгут, проверьте пульс, обработайте кожу дважды и выполните венепункцию.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
         </div>
       </div>
     );
