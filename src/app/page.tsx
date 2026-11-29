@@ -477,6 +477,7 @@ export default function Home() {
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
   const [ivArmTourniquetPosition, setIvArmTourniquetPosition] = useState('');
+  const [ivArmGauzePlaced, setIvArmGauzePlaced] = useState(false);
   const [ivArmVeinSelected, setIvArmVeinSelected] = useState(false);
   const [ivArmVeinModalOpen, setIvArmVeinModalOpen] = useState(false);
   const [ivArmElbowPadPlaced, setIvArmElbowPadPlaced] = useState(false);
@@ -601,6 +602,7 @@ export default function Home() {
     if (!ready) return;
     setIvAnswers(prev => ({ ...prev, iv_07: true, iv_08: true, iv_09: true, iv_10: true }));
     setIvArmTourniquetPosition('');
+    setIvArmGauzePlaced(false);
     setIvArmPulseChecked(false);
     setIvArmFirstSkinPrep(false);
     setIvArmSecondSkinPrep(false);
@@ -1853,6 +1855,8 @@ export default function Home() {
       ? [{ id: 'elbow-pad', label: 'Положить подушечку для забора крови под локоть', x: 54, y: 67, w: 25, h: 18 }]
       : !ivArmPulseChecked
       ? [{ id: 'pulse-first', label: 'Пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
+      : !ivArmGauzePlaced
+      ? [{ id: 'gauze', label: 'Разместить марлевую салфетку на средней трети плеча', x: 48, y: 55, w: 15, h: 12 }]
       : !tourniquetCorrect
       ? [
           { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
@@ -1892,7 +1896,12 @@ export default function Home() {
         setIvArmFeedback('Пациент засучил рукав выше локтевого сгиба. Область венепункции открыта.');
         return;
       }
-      if (['upper','middle','lower'].includes(id)) {
+      if (id === 'gauze' && ivArmPulseChecked && !ivArmGauzePlaced) {
+        setIvArmGauzePlaced(true);
+        setIvArmFeedback('Марлевая салфетка размещена на средней трети плеча. Теперь наложите жгут поверх салфетки.');
+        return;
+      }
+      if (['upper','middle','lower'].includes(id) && ivArmGauzePlaced) {
         setIvArmTourniquetPosition(id);
         setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
         return;
@@ -1926,7 +1935,7 @@ export default function Home() {
             <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ВНУТРИВЕННАЯ ИНЪЕКЦИЯ</p><h1 className="text-2xl md:text-3xl font-bold">Подготовка руки и венепункция</h1></div>
             <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
-          <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={ivPatientSleeveRaised ? "/iv-procedure-room.png" : "/iv-arm-sleeve.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Сначала осмотрите вены и выберите подходящую. Затем выполните последующие действия на руке пациента.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
+          <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={!ivPatientSleeveRaised ? "/iv-arm-sleeve.png" : ivArmGauzePlaced && tourniquetCorrect ? "/iv-arm-tourniquet-with-gauze.png" : "/iv-procedure-room.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Сначала осмотрите вены и выберите подходящую. Подложите под локоть подушечку, проверьте пульс, затем разместите марлевую салфетку и наложите жгут поверх неё на среднюю треть плеча.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
           {ivArmVeinModalOpen && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
               <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
