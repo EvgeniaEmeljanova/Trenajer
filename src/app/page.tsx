@@ -1849,6 +1849,8 @@ export default function Home() {
       ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
       : !ivArmVeinSelected
       ? [{ id: 'examine', label: 'Осмотреть вены и выбрать подходящую', x: 54, y: 65, w: 28, h: 22 }]
+      : !ivArmElbowPadPlaced
+      ? [{ id: 'elbow-pad', label: 'Положить подушечку для забора крови под локоть', x: 54, y: 67, w: 25, h: 18 }]
       : !ivArmPulseChecked
       ? [{ id: 'pulse-first', label: 'Пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
       : !tourniquetCorrect
