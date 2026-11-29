@@ -389,17 +389,17 @@ function IVRoomScene({
           </div>
         )}
         {hotspots.length > 0 && (
-          <div className="absolute inset-0">
+          <div className="pointer-events-none absolute inset-0 z-40">
             {hotspots.map((spot) => (
               <button
                 key={spot.id}
                 type="button"
                 onClick={() => onHotspotClick?.(spot.id)}
                 aria-label={spot.label}
-                className={`group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.w && spot.h ? '' : 'h-10 w-10'}`}
+                className={`pointer-events-auto group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-white/90 bg-sky-700/90 px-3 py-2 text-center text-xs font-bold text-white shadow-xl transition hover:scale-[1.03] hover:bg-sky-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.id === 'equipment_table' ? 'min-h-14 min-w-44' : ''}`}
                 style={{ left: `${spot.x}%`, top: `${spot.y}%`, ...(spot.w && spot.h ? { width: `${spot.w}%`, height: `${spot.h}%` } : {}) }}
               >
-                <span className={`h-5 w-5 rounded-full border-[3px] border-white shadow-lg transition group-hover:scale-125 group-hover:ring-4 group-hover:ring-sky-300/40 ${spot.done ? 'bg-emerald-500' : 'bg-sky-600'}`} />
+                {spot.id === 'equipment_table' ? (spot.done ? 'Оснащение проверено' : 'Проверить оснащение') : spot.label}
               </button>
             ))}
           </div>
