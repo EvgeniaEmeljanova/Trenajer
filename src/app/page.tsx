@@ -389,15 +389,15 @@ function IVRoomScene({
           </div>
         )}
         {hotspots.length > 0 && (
-          <div className="pointer-events-none absolute inset-0 z-20">
+          <div className="pointer-events-none absolute inset-0 z-50">
             {hotspots.map((spot) => (
               <button
                 key={spot.id}
                 type="button"
-                onClick={() => onHotspotClick?.(spot.id)}
+                onClick={(event) => { event.stopPropagation(); onHotspotClick?.(spot.id); }}
                 aria-label={spot.label}
                 title={spot.label}
-                className={`pointer-events-auto group absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.w && spot.h ? '' : 'h-10 w-10'}`}
+                className={`pointer-events-auto group absolute z-50 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.w && spot.h ? '' : 'h-10 w-10'}`}
                 style={{ left: `${spot.x}%`, top: `${spot.y}%`, ...(spot.w && spot.h ? { width: `${spot.w}%`, height: `${spot.h}%` } : {}) }}
               >
                 <span className={`h-5 w-5 rounded-full border-[3px] border-white shadow-lg transition group-hover:scale-125 group-hover:ring-4 group-hover:ring-sky-300/40 ${spot.done ? 'bg-emerald-500' : 'bg-sky-600'}`} />
