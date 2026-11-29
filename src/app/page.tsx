@@ -473,6 +473,8 @@ export default function Home() {
   const [ivPrepNeedleChanged, setIvPrepNeedleChanged] = useState(false);
   const [ivPrepFeedback, setIvPrepFeedback] = useState('');
   const [ivPrepActiveObject, setIvPrepActiveObject] = useState<string | null>(null);
+  const [ivEquipmentModalOpen, setIvEquipmentModalOpen] = useState(false);
+  const [ivEquipmentCheckResult, setIvEquipmentCheckResult] = useState<'correct' | 'incorrect' | null>(null);
   const [ivPrescriptionOpen, setIvPrescriptionOpen] = useState(false);
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
@@ -1588,6 +1590,67 @@ export default function Home() {
               </div>
             </div>
           )}
+          {ivEquipmentModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Проверка оснащения процедурного стола">
+              <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-2xl">
+                <div className="flex items-center justify-between border-b border-sky-100 bg-sky-50 px-5 py-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Станция 3 · пункт 10</p>
+                    <h2 className="mt-1 text-xl font-bold text-slate-900">Проверка оснащения процедурного стола</h2>
+                    <p className="mt-1 text-sm text-slate-600">Отметьте все предметы, которые должны быть в оснащении для внутривенной инъекции.</p>
+                  </div>
+                  <button type="button" onClick={() => setIvEquipmentModalOpen(false)} aria-label="Закрыть" className="rounded-lg px-3 py-2 text-xl text-slate-500 hover:bg-white">✕</button>
+                </div>
+                <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-[0.9fr_1.1fr] md:p-5">
+                  <div className="flex flex-col justify-center rounded-xl border border-sky-100 bg-sky-50 p-4">
+                    <div className="rounded-lg border border-sky-100 bg-white p-3">
+                      <p className="text-sm font-bold text-slate-800">Процедурный стол</p>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-600">Осмотрите оснащение и сверьте его с перечнем. В реальной процедуре важно проверить не только наличие предметов, но и их упаковку, стерильность и сроки годности — это будет отрабатываться в следующих действиях.</p>
+                    </div>
+                    <p className="mt-3 text-xs text-slate-500">Выбрано: {ivPrepEquipment.filter(id => [...requiredEquipment, ...extraEquipment].some(item => item.id === id)).length} предметов</p>
+                  </div>
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Предметы оснащения</h3>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {[...requiredEquipment, ...extraEquipment].map(item => (
+                          <label key={item.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${ivPrepEquipment.includes(item.id) ? 'border-sky-500 bg-sky-50 text-sky-950' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'}`}>
+                            <input type="checkbox" checked={ivPrepEquipment.includes(item.id)} onChange={(event) => {
+                              setIvPrepEquipment(prev => event.target.checked ? [...prev.filter(id => id !== item.id), item.id] : prev.filter(id => id !== item.id));
+                              setIvEquipmentCheckResult(null);
+                              setIvPrepFeedback('');
+                            }} className="mt-0.5 h-4 w-4 shrink-0 accent-sky-700" />
+                            <span>{item.label}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    {ivEquipmentCheckResult === 'correct' && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Верно. Все 17 необходимых предметов отмечены, лишние предметы не выбраны.</p>}
+                    {ivEquipmentCheckResult === 'incorrect' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Пока неверно. Проверьте, все ли необходимые предметы отмечены и нет ли среди выбранного лишних.</p>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap justify-between gap-3 border-t border-sky-100 bg-slate-50 px-5 py-4">
+                  <button type="button" onClick={() => { setIvPrepEquipment([]); setIvEquipmentCheckResult(null); }} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Сбросить выбор</button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => setIvEquipmentModalOpen(false)} className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700">Закрыть</button>
+                    <button type="button" onClick={() => {
+                      const allRequired = requiredEquipment.every(item => ivPrepEquipment.includes(item.id));
+                      const noExtras = extraEquipment.every(item => !ivPrepEquipment.includes(item.id));
+                      const correct = allRequired && noExtras;
+                      setIvEquipmentCheckResult(correct ? 'correct' : 'incorrect');
+                      if (correct) {
+                        setIvPrepEquipment(prev => [...new Set([...prev, 'tray', 'syringe', 'needles', 'swabs', 'gloves', 'waste'])]);
+                        setIvPrepFeedback('Пункт 10 выполнен: все 17 предметов оснащения выбраны верно.');
+                      } else {
+                        setIvPrepFeedback('Пункт 10: проверьте перечень оснащения ещё раз.');
+                      }
+                    }} className="rounded-xl bg-sky-700 px-5 py-3 text-sm font-bold text-white hover:bg-sky-800">Проверить оснащение</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {ivPrescriptionOpen && (
             <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/75 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Лист назначений пациента">
               <div className="w-full max-w-4xl overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-slate-900 shadow-2xl">
@@ -1703,14 +1766,32 @@ export default function Home() {
   if (stage === 'iv_prep') {
     const ivScenario = IV_SCENARIOS[ivScenarioIndex];
     const requiredEquipment = [
-      { id: 'tray', label: 'Лоток' },
-      { id: 'syringe', label: 'Шприц подходящего объёма' },
-      { id: 'needles', label: 'Стерильные иглы' },
-      { id: 'swabs', label: 'Ватные шарики и антисептик' },
+      { id: 'bix', label: 'Бикс с ватными шариками' },
+      { id: 'forceps', label: 'Пинцет в стерильном крафт-пакете, в стерильной ёмкости' },
+      { id: 'tray', label: 'Лоток в стерильном крафт-пакете' },
       { id: 'gloves', label: 'Смотровые перчатки' },
-      { id: 'waste', label: 'Контейнер для острых отходов' },
+      { id: 'syringe', label: 'Шприц с иглой' },
+      { id: 'needles', label: 'Дополнительная игла' },
+      { id: 'ampoule_item', label: 'Ампула с лекарственным средством' },
+      { id: 'tourniquet_item', label: 'Венозный жгут' },
+      { id: 'antiseptic', label: 'Ёмкость с кожным антисептиком' },
+      { id: 'bandage', label: 'Нестерильный бинт' },
+      { id: 'napkin', label: 'Салфетка' },
+      { id: 'cushion', label: 'Подушечка для забора крови' },
+      { id: 'scissors', label: 'Ножницы' },
+      { id: 'waste_a', label: 'Закреплённый пакет для сбора отходов класса А' },
+      { id: 'waste_b', label: 'Закреплённый пакет для сбора отходов класса Б' },
+      { id: 'sharps', label: 'Непрокалываемый контейнер для сбора отходов класса Б' },
+      { id: 'ampoule_file', label: 'Пилочка для вскрытия ампул' },
     ];
-    const equipmentReady = requiredEquipment.every(item => ivPrepEquipment.includes(item.id));
+    const extraEquipment = [
+      { id: 'thermometer', label: 'Термометр' },
+      { id: 'tonometer', label: 'Тонометр' },
+      { id: 'phonendoscope', label: 'Фонендоскоп' },
+      { id: 'pulse_oximeter', label: 'Пульсоксиметр' },
+    ];
+    const equipmentReady = requiredEquipment.every(item => ivPrepEquipment.includes(item.id))
+      && extraEquipment.every(item => !ivPrepEquipment.includes(item.id));
     const correctAmpoule = ivScenario.id === 'ascorbic' ? 'ascorbic' : ivScenario.id === 'furosemide' ? 'furosemide' : 'tranexamic';
     const correctVolume = ivScenario.dose;
     const prepComplete = equipmentReady && ivPrepAmpouleChecked && ivPrepAmpouleOpened && ivPrepSyringeFilled && ivPrepNeedleChanged;
@@ -1719,6 +1800,7 @@ export default function Home() {
       { id: 'patient', label: 'Пациент', x: 43, y: 40, w: 25, h: 48 },
       { id: 'documents', label: 'Лист назначения', x: 9, y: 79, w: 19, h: 23 },
       { id: 'sink', label: 'Раковина и антисептик', x: 57, y: 34, w: 25, h: 23 },
+      { id: 'equipment_table', label: 'Процедурный стол — проверить оснащение', x: 72, y: 68, w: 27, h: 27, done: equipmentReady },
       { id: 'tray', label: 'Лоток', x: 75, y: 80, done: ivPrepEquipment.includes('tray') },
       { id: 'syringe', label: 'Шприц', x: 49, y: 77, done: ivPrepEquipment.includes('syringe') },
       { id: 'needles', label: 'Стерильные иглы', x: 59, y: 77, done: ivPrepEquipment.includes('needles') },
@@ -1728,6 +1810,11 @@ export default function Home() {
       { id: 'ampoule', label: 'Ампула', x: 61, y: 73, done: ivPrepAmpouleChecked },
     ];
     const handlePrepRoomClick = (id: string) => {
+      if (id === 'equipment_table') {
+        setIvEquipmentModalOpen(true);
+        setIvEquipmentCheckResult(null);
+        return;
+      }
       if (id === 'patient') {
         setIvPrepActiveObject('patient');
         setIvPrepFeedback('Пациент: Николаенко Николай Николаевич, 30 лет.');
