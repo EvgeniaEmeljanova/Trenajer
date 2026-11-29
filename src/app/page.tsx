@@ -389,17 +389,18 @@ function IVRoomScene({
           </div>
         )}
         {hotspots.length > 0 && (
-          <div className="pointer-events-none absolute inset-0 z-40">
+          <div className="pointer-events-none absolute inset-0 z-20">
             {hotspots.map((spot) => (
               <button
                 key={spot.id}
                 type="button"
                 onClick={() => onHotspotClick?.(spot.id)}
                 aria-label={spot.label}
-                className={`pointer-events-auto group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border-2 border-white/90 bg-sky-700/90 px-3 py-2 text-center text-xs font-bold text-white shadow-xl transition hover:scale-[1.03] hover:bg-sky-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.id === 'equipment_table' ? 'min-h-14 min-w-44' : ''}`}
+                title={spot.label}
+                className={`pointer-events-auto group absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.w && spot.h ? '' : 'h-10 w-10'}`}
                 style={{ left: `${spot.x}%`, top: `${spot.y}%`, ...(spot.w && spot.h ? { width: `${spot.w}%`, height: `${spot.h}%` } : {}) }}
               >
-                {spot.id === 'equipment_table' ? (spot.done ? 'Оснащение проверено' : 'Проверить оснащение') : spot.label}
+                <span className={`h-5 w-5 rounded-full border-[3px] border-white shadow-lg transition group-hover:scale-125 group-hover:ring-4 group-hover:ring-sky-300/40 ${spot.done ? 'bg-emerald-500' : 'bg-sky-600'}`} />
               </button>
             ))}
           </div>
@@ -1870,9 +1871,8 @@ export default function Home() {
       <div className="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-7">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-4">
-            <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ИНТЕРАКТИВНЫЙ ЭТАП 2</p><h1 className="text-2xl md:text-3xl font-bold">Проверка и подготовка оснащения</h1><p className="mt-1 text-sm text-slate-600">Для начала проверки нажмите «Проверить оснащение» — открывается отдельный список предметов.</p></div>
+            <div><p className="text-sm font-semibold text-sky-700">СТАНЦИЯ 3 · ИНТЕРАКТИВНЫЙ ЭТАП 2</p><h1 className="text-2xl md:text-3xl font-bold">Проверка и подготовка оснащения</h1></div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" onClick={() => { setIvEquipmentModalOpen(true); setIvEquipmentCheckResult(null); }} className="rounded-xl bg-sky-700 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-sky-800">Проверить оснащение</button>
               <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
             </div>
           </div>
