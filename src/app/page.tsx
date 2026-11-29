@@ -1798,18 +1798,11 @@ export default function Home() {
     const correctVolume = ivScenario.dose;
     const prepComplete = equipmentReady && ivPrepAmpouleChecked && ivPrepAmpouleOpened && ivPrepSyringeFilled && ivPrepNeedleChanged;
     const prepHotspots: IVRoomHotspot[] = [
-      // Координаты привязаны к реальным предметам на изображении кабинета.
+      // Оставлены только основные зоны кабинета; отдельные точки на каждом предмете убраны.
       { id: 'patient', label: 'Пациент', x: 43, y: 40, w: 25, h: 48 },
       { id: 'documents', label: 'Лист назначения', x: 9, y: 79, w: 19, h: 23 },
       { id: 'sink', label: 'Раковина и антисептик', x: 57, y: 34, w: 25, h: 23 },
       { id: 'equipment_table', label: 'Процедурный стол — проверить оснащение', x: 72, y: 68, w: 27, h: 27, done: equipmentReady },
-      { id: 'tray', label: 'Лоток', x: 75, y: 80, done: ivPrepEquipment.includes('tray') },
-      { id: 'syringe', label: 'Шприц', x: 49, y: 77, done: ivPrepEquipment.includes('syringe') },
-      { id: 'needles', label: 'Стерильные иглы', x: 59, y: 77, done: ivPrepEquipment.includes('needles') },
-      { id: 'swabs', label: 'Ватные шарики и антисептик', x: 66, y: 71, done: ivPrepEquipment.includes('swabs') },
-      { id: 'gloves', label: 'Перчатки', x: 80, y: 86, done: ivPrepEquipment.includes('gloves') },
-      { id: 'waste', label: 'Контейнер для острых отходов', x: 92, y: 81, done: ivPrepEquipment.includes('waste') },
-      { id: 'ampoule', label: 'Ампула', x: 61, y: 73, done: ivPrepAmpouleChecked },
     ];
     const handlePrepRoomClick = (id: string) => {
       if (id === 'equipment_table') {
