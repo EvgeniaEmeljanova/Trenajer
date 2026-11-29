@@ -1624,37 +1624,47 @@ export default function Home() {
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Станция 3 · пункт 10</p>
                     <h2 className="mt-1 text-xl font-bold text-slate-900">Проверка оснащения процедурного стола</h2>
-                    <p className="mt-1 text-sm text-slate-600">Отметьте все предметы, которые должны быть в оснащении для внутривенной инъекции.</p>
+                    <p className="mt-1 text-sm text-slate-600">Нажмите на названия всех необходимых предметов. Лишние предметы тоже представлены в списке.</p>
                   </div>
                   <button type="button" onClick={() => setIvEquipmentModalOpen(false)} aria-label="Закрыть" className="rounded-lg px-3 py-2 text-xl text-slate-500 hover:bg-white">✕</button>
                 </div>
                 <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-[0.9fr_1.1fr] md:p-5">
-                  <div className="flex flex-col justify-center rounded-xl border border-sky-100 bg-sky-50 p-4">
-                    <img src="/iv-procedure-room.png" alt="Процедурный кабинет и рабочий стол" className="mb-3 max-h-[34vh] w-full rounded-lg border border-sky-100 bg-white object-contain" />
-                    <div className="rounded-lg border border-sky-100 bg-white p-3">
-                      <p className="text-sm font-bold text-slate-800">Процедурный стол</p>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600">Осмотрите оснащение и сверьте его с перечнем. В реальной процедуре важно проверить не только наличие предметов, но и их упаковку, стерильность и сроки годности — это будет отрабатываться в следующих действиях.</p>
-                    </div>
-                    <p className="mt-3 text-xs text-slate-500">Выбрано: {ivPrepEquipment.filter(id => [...requiredEquipment, ...extraEquipment].some(item => item.id === id)).length} предметов</p>
+                  <div className="flex flex-col justify-center rounded-xl border border-sky-100 bg-sky-50 p-3">
+                    <img src="/iv-procedure-room.png" alt="Фотография процедурного столика с медицинским оснащением" className="max-h-[55vh] w-full rounded-lg border border-sky-100 bg-white object-contain" />
+                    <p className="mt-2 text-center text-xs text-slate-500">Осмотрите фотографию. Выбор предметов выполняется по кнопкам справа.</p>
                   </div>
                   <div className="space-y-4">
                     <div>
-                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Предметы оснащения</h3>
+                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Необходимые предметы</h3>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {[...requiredEquipment, ...extraEquipment].map(item => (
-                          <label key={item.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${ivPrepEquipment.includes(item.id) ? 'border-sky-500 bg-sky-50 text-sky-950' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-300'}`}>
-                            <input type="checkbox" checked={ivPrepEquipment.includes(item.id)} onChange={(event) => {
-                              setIvPrepEquipment(prev => event.target.checked ? [...prev.filter(id => id !== item.id), item.id] : prev.filter(id => id !== item.id));
-                              setIvEquipmentCheckResult(null);
-                              setIvPrepFeedback('');
-                            }} className="mt-0.5 h-4 w-4 shrink-0 accent-sky-700" />
-                            <span>{item.label}</span>
-                          </label>
+                        {requiredEquipment.map(item => (
+                          <button key={item.id} type="button" aria-pressed={ivPrepEquipment.includes(item.id)} onClick={() => {
+                            setIvPrepEquipment(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]);
+                            setIvEquipmentCheckResult(null);
+                            setIvPrepFeedback('');
+                          }} className={`rounded-xl border px-3 py-3 text-left text-sm font-medium transition ${ivPrepEquipment.includes(item.id) ? 'border-sky-600 bg-sky-100 text-sky-950 ring-1 ring-sky-300' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:bg-sky-50'}`}>
+                            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-current text-xs">{ivPrepEquipment.includes(item.id) ? '✓' : ''}</span>{item.label}
+                          </button>
                         ))}
                       </div>
                     </div>
-                    {ivEquipmentCheckResult === 'correct' && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Верно. Все 17 необходимых предметов отмечены, лишние предметы не выбраны.</p>}
-                    {ivEquipmentCheckResult === 'incorrect' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Пока неверно. Проверьте, все ли необходимые предметы отмечены и нет ли среди выбранного лишних.</p>}
+                    <div>
+                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Лишние предметы</h3>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {extraEquipment.map(item => (
+                          <button key={item.id} type="button" aria-pressed={ivPrepEquipment.includes(item.id)} onClick={() => {
+                            setIvPrepEquipment(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]);
+                            setIvEquipmentCheckResult(null);
+                            setIvPrepFeedback('');
+                          }} className={`rounded-xl border px-3 py-3 text-left text-sm font-medium transition ${ivPrepEquipment.includes(item.id) ? 'border-amber-500 bg-amber-50 text-amber-950 ring-1 ring-amber-300' : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50'}`}>
+                            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-current text-xs">{ivPrepEquipment.includes(item.id) ? '✓' : ''}</span>{item.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500">Выбрано предметов: {ivPrepEquipment.filter(id => [...requiredEquipment, ...extraEquipment].some(item => item.id === id)).length}</p>
+                    {ivEquipmentCheckResult === 'correct' && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Верно. Все 17 необходимых предметов выбраны, лишние не отмечены.</p>}
+                    {ivEquipmentCheckResult === 'incorrect' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Пока неверно. Проверьте необходимые предметы и не выбирайте лишние.</p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-between gap-3 border-t border-sky-100 bg-slate-50 px-5 py-4">
