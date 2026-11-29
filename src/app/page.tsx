@@ -449,6 +449,32 @@ function IVHandHygieneModal({ open, phase, onClose, onComplete }: { open: boolea
   );
 }
 
+const requiredEquipment = [
+  { id: 'bix', label: 'Бикс с ватными шариками' },
+  { id: 'forceps', label: 'Пинцет в стерильном крафт-пакете, в стерильной ёмкости' },
+  { id: 'tray', label: 'Лоток в стерильном крафт-пакете' },
+  { id: 'gloves', label: 'Смотровые перчатки' },
+  { id: 'syringe', label: 'Шприц с иглой' },
+  { id: 'needles', label: 'Дополнительная игла' },
+  { id: 'ampoule_item', label: 'Ампула с лекарственным средством' },
+  { id: 'tourniquet_item', label: 'Венозный жгут' },
+  { id: 'antiseptic', label: 'Ёмкость с кожным антисептиком' },
+  { id: 'bandage', label: 'Нестерильный бинт' },
+  { id: 'napkin', label: 'Салфетка' },
+  { id: 'cushion', label: 'Подушечка для забора крови' },
+  { id: 'scissors', label: 'Ножницы' },
+  { id: 'waste_a', label: 'Закреплённый пакет для сбора отходов класса А' },
+  { id: 'waste_b', label: 'Закреплённый пакет для сбора отходов класса Б' },
+  { id: 'sharps', label: 'Непрокалываемый контейнер для сбора отходов класса Б' },
+  { id: 'ampoule_file', label: 'Пилочка для вскрытия ампул' },
+];
+const extraEquipment = [
+  { id: 'thermometer', label: 'Термометр' },
+  { id: 'tonometer', label: 'Тонометр' },
+  { id: 'phonendoscope', label: 'Фонендоскоп' },
+  { id: 'pulse_oximeter', label: 'Пульсоксиметр' },
+];
+
 export default function Home() {
   const [stage, setStage] = useState<Stage>('menu');
   const [runMode, setRunMode] = useState<RunMode>('training');
@@ -1766,31 +1792,6 @@ export default function Home() {
 
   if (stage === 'iv_prep') {
     const ivScenario = IV_SCENARIOS[ivScenarioIndex];
-    const requiredEquipment = [
-      { id: 'bix', label: 'Бикс с ватными шариками' },
-      { id: 'forceps', label: 'Пинцет в стерильном крафт-пакете, в стерильной ёмкости' },
-      { id: 'tray', label: 'Лоток в стерильном крафт-пакете' },
-      { id: 'gloves', label: 'Смотровые перчатки' },
-      { id: 'syringe', label: 'Шприц с иглой' },
-      { id: 'needles', label: 'Дополнительная игла' },
-      { id: 'ampoule_item', label: 'Ампула с лекарственным средством' },
-      { id: 'tourniquet_item', label: 'Венозный жгут' },
-      { id: 'antiseptic', label: 'Ёмкость с кожным антисептиком' },
-      { id: 'bandage', label: 'Нестерильный бинт' },
-      { id: 'napkin', label: 'Салфетка' },
-      { id: 'cushion', label: 'Подушечка для забора крови' },
-      { id: 'scissors', label: 'Ножницы' },
-      { id: 'waste_a', label: 'Закреплённый пакет для сбора отходов класса А' },
-      { id: 'waste_b', label: 'Закреплённый пакет для сбора отходов класса Б' },
-      { id: 'sharps', label: 'Непрокалываемый контейнер для сбора отходов класса Б' },
-      { id: 'ampoule_file', label: 'Пилочка для вскрытия ампул' },
-    ];
-    const extraEquipment = [
-      { id: 'thermometer', label: 'Термометр' },
-      { id: 'tonometer', label: 'Тонометр' },
-      { id: 'phonendoscope', label: 'Фонендоскоп' },
-      { id: 'pulse_oximeter', label: 'Пульсоксиметр' },
-    ];
     const equipmentReady = requiredEquipment.every(item => ivPrepEquipment.includes(item.id))
       && extraEquipment.every(item => !ivPrepEquipment.includes(item.id));
     const correctAmpoule = ivScenario.id === 'ascorbic' ? 'ascorbic' : ivScenario.id === 'furosemide' ? 'furosemide' : 'tranexamic';
