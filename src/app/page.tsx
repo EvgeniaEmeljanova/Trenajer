@@ -482,6 +482,8 @@ export default function Home() {
   const [ivArmElbowPadPlaced, setIvArmElbowPadPlaced] = useState(false);
   const [ivArmElbowPadModalOpen, setIvArmElbowPadModalOpen] = useState(false);
   const [ivArmPulseChecked, setIvArmPulseChecked] = useState(false);
+  const [ivArmPulseRechecked, setIvArmPulseRechecked] = useState(false);
+  const [ivArmPulseModalOpen, setIvArmPulseModalOpen] = useState(false);
   const [ivArmFirstSkinPrep, setIvArmFirstSkinPrep] = useState(false);
   const [ivArmSecondSkinPrep, setIvArmSecondSkinPrep] = useState(false);
   const [ivArmPunctureSiteSelected, setIvArmPunctureSiteSelected] = useState(false);
@@ -1847,14 +1849,18 @@ export default function Home() {
       ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
       : !ivArmVeinSelected
       ? [{ id: 'examine', label: 'Осмотреть вены и выбрать подходящую', x: 54, y: 65, w: 28, h: 22 }]
-      : !ivArmElbowPadPlaced
-      ? [{ id: 'elbow-pad', label: 'Положить подушечку для забора крови под локоть', x: 54, y: 67, w: 25, h: 18 }]
+      : !ivArmPulseChecked
+      ? [{ id: 'pulse-first', label: 'Пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
+      : !tourniquetCorrect
+      ? [
+          { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
+          { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: false },
+          { id: 'lower', label: 'Нижняя треть плеча', x: 48, y: 66, w: 12, h: 9, done: ivArmTourniquetPosition === 'lower' },
+        ]
+      : !ivArmPulseRechecked
+      ? [{ id: 'pulse-second', label: 'Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
       : [
-      { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
-      { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: tourniquetCorrect },
-      { id: 'lower', label: 'Нижняя треть плеча', x: 48, y: 66, w: 12, h: 9, done: ivArmTourniquetPosition === 'lower' },
-      ...(tourniquetCorrect ? [{ id: 'pulse', label: 'Проверить пульс', x: 59, y: 71, w: 9, h: 9, done: ivArmPulseChecked }] : []),
-      ...(ivArmPulseChecked ? [{ id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep }] : []),
+      { id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep },
       ...(ivArmSecondSkinPrep ? [{ id: 'puncture', label: ivArmSecondBloodReturn ? 'Положение иглы подтверждено' : ivArmFirstBloodReturn ? 'Повторно проверить вену' : ivArmPunctureSiteSelected ? 'Подтвердить появление крови' : 'Выбрать место пункции', x: 53, y: 58, w: 10, h: 8, done: ivArmSecondBloodReturn }] : []),
       ...(ivArmFirstBloodReturn && !ivArmTourniquetReleased ? [{ id: 'release', label: 'Снять жгут', x: 47, y: 49, w: 9, h: 8 }] : []),
     ];
@@ -1869,6 +1875,16 @@ export default function Home() {
         setIvArmFeedback('Подготовьте подушечку для забора крови и разместите её под локтевым сгибом пациента.');
         return;
       }
+      if (id === 'pulse-first' && ivArmElbowPadPlaced && !ivArmPulseChecked) {
+        setIvArmPulseModalOpen(true);
+        setIvArmFeedback('Пропальпируйте пульс на лучевой артерии до наложения жгута.');
+        return;
+      }
+      if (id === 'pulse-second' && tourniquetCorrect && !ivArmPulseRechecked) {
+        setIvArmPulseModalOpen(true);
+        setIvArmFeedback('После наложения жгута повторно пропальпируйте пульс на лучевой артерии.');
+        return;
+      }
       if (id === 'sleeve' && !ivPatientSleeveRaised) {
         setIvPatientSleeveRaised(true);
         setIvArmFeedback('Пациент засучил рукав выше локтевого сгиба. Область венепункции открыта.');
@@ -1879,12 +1895,7 @@ export default function Home() {
         setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
         return;
       }
-      if (id === 'pulse' && tourniquetCorrect) {
-        setIvArmPulseChecked(true);
-        setIvArmFeedback('Пульс на лучевой артерии проверен.');
-        return;
-      }
-      if (id === 'skin' && ivArmPulseChecked) {
+      if (id === 'skin' && ivArmPulseRechecked) {
         if (!ivArmFirstSkinPrep) { setIvArmFirstSkinPrep(true); setIvArmFeedback('Первая обработка места инъекции выполнена. Повторите обработку.'); }
         else if (!ivArmSecondSkinPrep) { setIvArmSecondSkinPrep(true); setIvArmFeedback('Вторая обработка выполнена. Теперь выберите место пункции.'); }
         return;
@@ -1926,6 +1937,30 @@ export default function Home() {
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Нажмите на выбранную вену</span>
                 </button>
                 <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">После выбора тренажёр зафиксирует выполнение пункта 49. Отдельный балл за этот учебный шаг не начисляется.</p>
+              </div>
+            </div>
+          )}
+          {ivArmPulseModalOpen && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
+              <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <div className="flex items-center justify-between gap-3 border-b border-sky-100 px-4 py-3 sm:px-6">
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-sky-700">Пункты 51 и 53</p><h2 className="text-lg font-bold text-slate-900 sm:text-xl">{ivArmPulseChecked ? 'Повторно пропальпируйте пульс на лучевой артерии' : 'Пропальпируйте пульс на лучевой артерии'}</h2><p className="mt-1 text-sm text-slate-600">Пальпация выполняется в области запястья со стороны большого пальца.</p></div>
+                  <button type="button" onClick={() => setIvArmPulseModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
+                </div>
+                <button type="button" onClick={() => {
+                  if (!ivArmPulseChecked) {
+                    setIvArmPulseChecked(true);
+                    setIvArmFeedback('Пульс на лучевой артерии пропальпирован. Теперь наложите венозный жгут на среднюю треть плеча.');
+                  } else {
+                    setIvArmPulseRechecked(true);
+                    setIvArmFeedback('Пульс на лучевой артерии повторно проверен после наложения жгута. Продолжайте алгоритм.');
+                  }
+                  setIvArmPulseModalOpen(false);
+                }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить пальпацию пульса на лучевой артерии">
+                  <img src="/iv-arm-elbow-pad.png" alt="Рука пациента с подушечкой под локтем для пальпации пульса на лучевой артерии" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Подтвердить пальпацию пульса</span>
+                </button>
+                <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">Нажатие на изображение фиксирует выполнение учебного действия; отдельный балл за этот шаг не начисляется.</p>
               </div>
             </div>
           )}
