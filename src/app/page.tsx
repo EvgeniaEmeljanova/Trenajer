@@ -109,7 +109,7 @@ const SPECIALTIES = [
       { id: 'dispansarization', title: 'Станция 5: Диспансеризация — обследование дыхательной системы и измерение АД', type: 'disp', required: false },
       {
         id: 'random_exam',
-        title: 'Станция 5: Рандомный выбор — 1 из 3',
+        title: 'Станция 6: Рандомный выбор — 1 из 3',
         type: 'locked',
         required: false,
         choices: [
