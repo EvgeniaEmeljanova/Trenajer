@@ -536,6 +536,19 @@ const extraEquipment = [
   { id: 'phonendoscope', label: 'Фонендоскоп' },
   { id: 'pulse_oximeter', label: 'Пульсоксиметр' },
 ];
+const equipmentOptions = [
+  requiredEquipment[0], extraEquipment[0],
+  requiredEquipment[1], requiredEquipment[2],
+  extraEquipment[1], requiredEquipment[3],
+  requiredEquipment[4], extraEquipment[2],
+  requiredEquipment[5], requiredEquipment[6],
+  requiredEquipment[7], extraEquipment[3],
+  requiredEquipment[8], requiredEquipment[9],
+  requiredEquipment[10], requiredEquipment[11],
+  requiredEquipment[12], requiredEquipment[13],
+  requiredEquipment[14], requiredEquipment[15],
+  requiredEquipment[16],
+];
 
 export default function Home() {
   const [stage, setStage] = useState<Stage>('menu');
@@ -1896,28 +1909,14 @@ export default function Home() {
                   </div>
                   <div className="space-y-4">
                     <div>
-                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Необходимые предметы</h3>
+                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Оснащение процедурного стола</h3>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {requiredEquipment.map(item => (
+                        {equipmentOptions.map(item => (
                           <button key={item.id} type="button" aria-pressed={ivPrepEquipment.includes(item.id)} onClick={() => {
                             setIvPrepEquipment(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]);
                             setIvEquipmentCheckResult(null);
                             setIvPrepFeedback('');
                           }} className={`rounded-xl border px-3 py-3 text-left text-sm font-medium transition ${ivPrepEquipment.includes(item.id) ? 'border-sky-600 bg-sky-100 text-sky-950 ring-1 ring-sky-300' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-400 hover:bg-sky-50'}`}>
-                            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-current text-xs">{ivPrepEquipment.includes(item.id) ? '✓' : ''}</span>{item.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-slate-700">Лишние предметы</h3>
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {extraEquipment.map(item => (
-                          <button key={item.id} type="button" aria-pressed={ivPrepEquipment.includes(item.id)} onClick={() => {
-                            setIvPrepEquipment(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id]);
-                            setIvEquipmentCheckResult(null);
-                            setIvPrepFeedback('');
-                          }} className={`rounded-xl border px-3 py-3 text-left text-sm font-medium transition ${ivPrepEquipment.includes(item.id) ? 'border-amber-500 bg-amber-50 text-amber-950 ring-1 ring-amber-300' : 'border-slate-200 bg-white text-slate-700 hover:border-amber-300 hover:bg-amber-50'}`}>
                             <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-md border border-current text-xs">{ivPrepEquipment.includes(item.id) ? '✓' : ''}</span>{item.label}
                           </button>
                         ))}
