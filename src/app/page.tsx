@@ -595,6 +595,7 @@ export default function Home() {
   const [ivArmElbowPadModalOpen, setIvArmElbowPadModalOpen] = useState(false);
   const [ivArmPulseChecked, setIvArmPulseChecked] = useState(false);
   const [ivArmPulseRechecked, setIvArmPulseRechecked] = useState(false);
+  const [ivArmChecklistStep, setIvArmChecklistStep] = useState(0);
   const [ivArmSwabsPrepared, setIvArmSwabsPrepared] = useState(false);
   const [ivArmPulseModalOpen, setIvArmPulseModalOpen] = useState(false);
   const [ivArmFirstSkinPrep, setIvArmFirstSkinPrep] = useState(false);
@@ -2122,6 +2123,8 @@ export default function Home() {
 
   if (stage === 'iv_arm') {
     const tourniquetCorrect = ivArmTourniquetPosition === 'middle';
+    const ivArmChecklistSteps = [[54,"Демонстрируя на себе, попросить пациента сжимать кисть в кулак и разжимать её"],[55,"При достаточном наполнении вены сказать пациенту: «Достаточно, сожмите кулак»"],[56,"Пропальпировать руку и найти наиболее наполненный участок вены"],[57,"Обработать ватным шариком поле предполагаемой инъекции круговыми движениями от центра к периферии"],[58,"Выбросить ватный шарик в закреплённый пакет для отходов класса Б"],[59,"Обработать ватным шариком непосредственно место предполагаемой инъекции круговыми движениями от центра к периферии"],[60,"Выбросить ватный шарик в закреплённый пакет для отходов класса Б"],[61,"Взять из лотка шприц, держать иглой вверх, не снимая колпачка, удалить воздух, не пролив лекарственное средство"],[62,"Большим и указательным пальцами фиксировать канюлю иглы и снять колпачок"],[63,"Выбросить колпачок в закреплённый пакет для отходов класса Б"],[64,"Взять шприц в доминантную руку: указательный палец фиксирует канюлю, остальные пальцы удерживают цилиндр"],[65,"Субдоминантной рукой обхватить предплечье пациента, большим пальцем натянуть кожу и зафиксировать вену"],[66,"Поднести шприц под углом 15–25° к поверхности предплечья, срез иглы направить вверх"],[67,"Предупредить пациента: «Сейчас Вы почувствуете дискомфорт»"],[68,"Произвести пункцию одним движением, касаясь обработанного места только иглой"],[69,"Субдоминантной рукой выполнить тракцию поршня"],[70,"Убедиться, что в шприце появилась кровь"],[71,"Субдоминантной рукой снять жгут"],[72,"Попросить пациента разжать кулак"],[73,"Субдоминантной рукой повторно выполнить тракцию поршня"],[74,"Убедиться, что в шприце появилась новая порция крови"],[75,"Субдоминантной рукой медленно ввести назначенный объём лекарственного средства"],[76,"Периодически интересоваться самочувствием пациента во время введения"],[77,"Субдоминантной рукой, не прижимая, приложить ватный шарик к месту инъекции"],[78,"Доминантной рукой извлечь иглу из вены пациента"],[79,"Субдоминантной рукой прижать ватный шарик к месту инъекции"],[80,"С помощью отсекателя безопасно удалить иглу в непрокалываемый контейнер для отходов класса Б"],[81,"Приподнять ватный шарик, осмотреть место инъекции и убедиться в отсутствии кровотечения"],[82,"Взять бинт и наложить давящую повязку поверх ватного шарика"],[83,"Поинтересоваться самочувствием пациента после процедуры"],[84,"Сообщить пациенту о необходимости снять повязку через 15–20 минут"],[85,"Убедиться, что венозный жгут снят"],[86,"Выбросить использованную салфетку в закреплённый пакет для отходов класса Б"],[87,"Убрать подушечку для забора крови"],[88,"Сдать лоток на дезинфекцию и последующую стерилизацию"],[89,"Снять перчатки, не касаясь голыми руками их внешней поверхности"],[90,"Выбросить перчатки в закреплённый пакет для отходов класса Б"],[91,"Обработать руки гигиеническим способом"],[92,"Сделать отметку о выполненной манипуляции в медицинской документации"]];
+
     const armHotspots: IVRoomHotspot[] = !ivPatientSleeveRaised
       ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав выше локтевого сгиба', x: 54, y: 62, w: 25, h: 24 }]
       : !ivArmVeinSelected
@@ -2194,7 +2197,8 @@ export default function Home() {
           setIvArmFeedback('Положение иглы повторно подтверждено после снятия жгута.');
           setIvAnswers(prev => ({ ...prev, iv_11: true, iv_12: true, iv_13: true, iv_14: true }));
           setIvCurrentCriterion(14);
-          setStage('iv_playing');
+          setIvArmChecklistStep(54);
+          setIvArmFeedback('Положение иглы подтверждено. Продолжайте алгоритм с пункта 54.');
         }
         return;
       }
@@ -2211,6 +2215,48 @@ export default function Home() {
             <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
           </div>
           <IVRoomScene phase="Подготовка руки пациента и венепункция" imageSrc={!ivPatientSleeveRaised ? "/iv-arm-sleeve.png" : ivArmGauzePlaced && tourniquetCorrect ? "/iv-arm-tourniquet-with-gauze.png" : "/iv-procedure-room.png"} hotspots={armHotspots} onHotspotClick={handleArmRoomClick} overlay={<div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-sky-900">{runMode === 'training' ? 'Выполните действия на руке пациента' : 'Продолжайте процедуру'}</p>{runMode === 'training' && <p className="mt-1 text-xs text-slate-600">Сначала осмотрите вены и выберите подходящую. Подложите под локоть подушечку, проверьте пульс, затем разместите марлевую салфетку и наложите жгут поверх неё на среднюю треть плеча.</p>}{ivArmFeedback && <p className="mt-2 text-xs font-medium text-emerald-800">{ivArmFeedback}</p>}</div>} />
+
+          {ivArmChecklistStep >= 54 && ivArmChecklistStep <= 92 && (
+            <section className="mt-5 rounded-2xl border border-sky-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Продолжение алгоритма · пункты 54–92</p>
+                <p className="text-sm font-semibold tabular-nums text-slate-500">{ivArmChecklistStep - 53} / 39</p>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-sky-100">
+                <div className="h-full rounded-full bg-sky-600 transition-all" style={{ width: `${((ivArmChecklistStep - 53) / 39) * 100}%` }} />
+              </div>
+              <p className="mt-4 text-xs font-bold text-sky-700">ПУНКТ {ivArmChecklistStep}</p>
+              <h2 className="mt-1 text-lg font-semibold leading-snug text-slate-900">{ivArmChecklistSteps.find(([n]) => n === ivArmChecklistStep)?.[1]}</h2>
+              <p className="mt-2 text-sm text-slate-600">Выполните действие в указанной последовательности и подтвердите его. Эти шаги входят в алгоритм станции и не добавляют отдельных баллов сверх 24 официальных критериев.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = ivArmChecklistStep + 1;
+                  if (ivArmChecklistStep === 75) setIvAnswers(prev => ({ ...prev, iv_15: true }));
+                  if (ivArmChecklistStep === 76) setIvAnswers(prev => ({ ...prev, iv_16: true }));
+                  if (ivArmChecklistStep === 80) setIvAnswers(prev => ({ ...prev, iv_17: true }));
+                  if (ivArmChecklistStep === 82) setIvAnswers(prev => ({ ...prev, iv_18: true }));
+                  if (ivArmChecklistStep === 83) setIvAnswers(prev => ({ ...prev, iv_19: true }));
+                  if (ivArmChecklistStep === 84) setIvAnswers(prev => ({ ...prev, iv_21: true }));
+                  if (ivArmChecklistStep === 88) setIvAnswers(prev => ({ ...prev, iv_20: true }));
+                  if (ivArmChecklistStep === 90) setIvAnswers(prev => ({ ...prev, iv_22: true }));
+                  if (ivArmChecklistStep === 91) setIvAnswers(prev => ({ ...prev, iv_23: true }));
+                  if (ivArmChecklistStep === 92) {
+                    setIvAnswers(prev => ({ ...prev, iv_15: true, iv_16: true, iv_17: true, iv_18: true, iv_19: true, iv_20: true, iv_21: true, iv_22: true, iv_23: true, iv_24: true }));
+                    setIvActionFlags(prev => ({ ...prev, iv_15: true, iv_16: true, iv_17: true, iv_18: true, iv_19: true, iv_20: true, iv_21: true, iv_22: true, iv_23: true, iv_24: true }));
+                    setIvPrepFeedback('Алгоритм внутривенной инъекции завершён. Все действия до пункта 92 пройдены.');
+                    setStage('iv_finished');
+                    return;
+                  }
+                  setIvArmChecklistStep(next);
+                  setIvArmFeedback(`Пункт ${ivArmChecklistStep} подтверждён. Перейдите к пункту ${next}.`);
+                }}
+                className="mt-5 w-full rounded-xl bg-sky-700 px-5 py-3 font-bold text-white transition hover:bg-sky-800"
+              >
+                Действие выполнено · Далее
+              </button>
+            </section>
+          )}
           {ivArmVeinModalOpen && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
               <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
