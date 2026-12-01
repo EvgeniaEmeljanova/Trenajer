@@ -101,12 +101,15 @@ const SPECIALTIES = [
       },
       { id: 'iv_injection', title: 'Станция 3: Внутривенная инъекция', type: 'iv', required: true },
       {
-        id: 'history_interview',
-        title: 'Станция 4: Сбор жалоб и анамнеза',
-        type: 'history',
+        id: 'random_station4',
+        title: 'Станция 4: Случайный выбор 1 из 2',
+        type: 'random_station4',
         required: false,
+        choices: [
+          'Сбор жалоб и анамнеза',
+          'Диспансеризация — обследование дыхательной системы и измерение АД'
+        ]
       },
-      { id: 'dispansarization', title: 'Станция 5: Диспансеризация — обследование дыхательной системы и измерение АД', type: 'disp', required: false },
       {
         id: 'random_exam',
         title: 'Станция 5: Физикальное обследование пациента — случайный выбор 1 из 3',
@@ -963,6 +966,17 @@ export default function Home() {
   };
 
   const handleSelectStation = (station: any) => {
+    if (station.id === 'random_station4') {
+      const selected = station.choices[Math.floor(Math.random() * station.choices.length)];
+      setTimeLeft(600);
+      if (selected === 'Сбор жалоб и анамнеза') {
+        setStage('history_briefing');
+      } else {
+        setDispPhase(0);
+        setStage('disp_briefing');
+      }
+      return;
+    }
     if (station.id === 'random_exam') {
       const selected = station.choices[Math.floor(Math.random() * station.choices.length)];
       setGiTrack(selected);
@@ -1635,7 +1649,7 @@ export default function Home() {
                   {st.required && st.type !== 'group' && st.id !== 'iv_injection' && <p className="text-sm text-gray-400 mt-1">Обязательная станция</p>}
                   {!st.required && st.choices && <div className="text-sm text-gray-400 mt-2 space-y-1"><p>Случайно выбирается один вариант:</p>{st.choices.map((choice: string) => <p key={choice}>• {choice}</p>)}</div>}
                   {st.id === 'iv_injection' && <p className="text-sm text-gray-400 mt-1">Обязательная станция · 3 варианта лекарственного назначения</p>}
-                  {st.id === 'dispansarization' && <p className="text-sm text-gray-400 mt-1">Физикальное обследование дыхательной системы · измерение АД · 10 минут</p>}
+                  {st.id === 'random_station4' && <p className="text-sm text-gray-400 mt-1">Экзамен: случайно выбирается один из двух вариантов станции 4 · 10 минут</p>}
                 </div>
                 <div>
                   {st.type === 'locked' ? <span className="text-xs bg-gray-700 px-2 py-1 rounded">В разработке</span> : <span className="text-blue-500 text-2xl">→</span>}
