@@ -106,6 +106,7 @@ const SPECIALTIES = [
         type: 'history',
         required: false,
       },
+      { id: 'dispansarization', title: 'Станция 5: Диспансеризация — обследование дыхательной системы и измерение АД', type: 'disp', required: false },
       {
         id: 'random_exam',
         title: 'Станция 5: Рандомный выбор — 1 из 3',
@@ -344,7 +345,7 @@ const HOTSPOTS = [
   { id: 'aed', x: 72, y: 5, w: 8, h: 10, label: 'АНД' },
 ];
 
-type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'history_briefing' | 'history_room' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished';
+type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'history_briefing' | 'history_room' | 'disp_briefing' | 'disp_room' | 'disp_finished' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished';
 type RunMode = 'training' | 'exam';
 
 
@@ -553,6 +554,7 @@ export default function Home() {
   const [stage, setStage] = useState<Stage>('menu');
   const [runMode, setRunMode] = useState<RunMode>('training');
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null);
+  const [dispPhase, setDispPhase] = useState(0);
   const [ivScenarioIndex, setIvScenarioIndex] = useState(0);
   const [ivAnswers, setIvAnswers] = useState<Record<string, boolean>>({});
   const [ivPatientChatOpen, setIvPatientChatOpen] = useState(false);
@@ -728,6 +730,13 @@ export default function Home() {
   }, [stage, ivPrepEquipment, ivPrepAmpouleChecked, ivPrepAmpouleOpened, ivPrepSyringeFilled, ivPrepNeedleChanged]);
 
   useEffect(() => {
+    if (stage !== 'disp_room') return;
+    if (timeLeft <= 0) { setStage('disp_finished'); return; }
+    const timer = setInterval(() => setTimeLeft(value => value - 1), 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft, stage]);
+
+  useEffect(() => {
     if (stage !== 'iv_playing' && stage !== 'iv_prep' && stage !== 'iv_arm') return;
     if (timeLeft <= 0) { setStage('iv_finished'); return; }
     const timer = setInterval(() => setTimeLeft(t => t - 1), 1000);
@@ -864,6 +873,12 @@ export default function Home() {
 
   const handleSelectStation = (station: any) => {
     if (station.type === 'locked') return;
+    if (station.id === 'dispansarization') {
+      setTimeLeft(600);
+      setDispPhase(0);
+      setStage('disp_briefing');
+      return;
+    }
     if (station.id === 'history_interview') {
       setTimeLeft(600);
       setStage('history_briefing');
@@ -1515,6 +1530,7 @@ export default function Home() {
                   {st.required && st.type !== 'group' && st.id !== 'iv_injection' && <p className="text-sm text-gray-400 mt-1">Обязательная станция</p>}
                   {!st.required && st.choices && <div className="text-sm text-gray-400 mt-2 space-y-1"><p>Случайно выбирается один вариант:</p>{st.choices.map((choice: string) => <p key={choice}>• {choice}</p>)}</div>}
                   {st.id === 'iv_injection' && <p className="text-sm text-gray-400 mt-1">Обязательная станция · 3 варианта лекарственного назначения</p>}
+                  {st.id === 'dispansarization' && <p className="text-sm text-gray-400 mt-1">Физикальное обследование дыхательной системы · измерение АД · 10 минут</p>}
                 </div>
                 <div>
                   {st.type === 'locked' ? <span className="text-xs bg-gray-700 px-2 py-1 rounded">В разработке</span> : <span className="text-blue-500 text-2xl">→</span>}
@@ -1618,6 +1634,86 @@ export default function Home() {
         </div>
       </div>
     );
+  }
+
+  if (stage === 'disp_briefing') {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-8 flex items-center justify-center">
+        <div className="w-full max-w-3xl rounded-2xl border border-sky-100 bg-white p-6 md:p-8 shadow-xl">
+          <button onClick={() => setStage('station_select')} className="mb-5 text-sky-700 hover:text-sky-900">← К выбору станций</button>
+          <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Первичная аккредитация · Лечебное дело · Станция 5</p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">Диспансеризация</h1>
+          <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-5">
+            <p className="font-bold text-sky-900">Задание станции</p>
+            <p className="mt-2 leading-relaxed">В кабинете Вас ожидает пациент, который пришёл на завершение первого этапа диспансеризации. Проведите физикальное обследование дыхательной системы и измерьте артериальное давление.</p>
+            <p className="mt-3 leading-relaxed">Не проводите сбор жалоб, анамнеза заболевания и анамнеза жизни. Озвучивайте необходимые действия и результаты обследования.</p>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl bg-slate-50 p-4"><p className="text-sm text-slate-500">Продолжительность</p><p className="text-2xl font-bold text-sky-800">10:00</p><p className="text-xs text-slate-500">На станции не менее 8,5 минут</p></div>
+            <div className="rounded-xl bg-slate-50 p-4"><p className="text-sm text-slate-500">Пациент</p><p className="text-lg font-bold text-slate-900">Иванов Иван Иванович</p><p className="text-sm text-slate-600">30 лет · сценарий «Норма»</p></div>
+          </div>
+          <div className="mt-5">
+            <p className="mb-2 font-semibold text-slate-700">Режим прохождения</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setRunMode('training')} className={`rounded-xl border-2 px-4 py-3 font-bold ${runMode === 'training' ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-600'}`}>Обучение</button>
+              <button onClick={() => setRunMode('exam')} className={`rounded-xl border-2 px-4 py-3 font-bold ${runMode === 'exam' ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>Экзамен</button>
+            </div>
+          </div>
+          <button onClick={() => { setTimeLeft(600); setDispPhase(0); setStage('disp_room'); }} className="mt-7 w-full rounded-xl bg-sky-700 py-4 font-bold text-white shadow-sm transition hover:bg-sky-800">Войти на станцию</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'disp_room') {
+    const phases = [
+      { title: 'Контакт с пациентом', items: ['Поздороваться, представиться и обозначить роль', 'Идентифицировать пациента по ФИО и возрасту', 'Предложить присесть, уточнить самочувствие', 'Объяснить обследование и получить согласие', 'Проверить наличие необходимого оборудования'] },
+      { title: 'Гигиена рук и подготовка', items: ['Озвучить требования к внешнему виду', 'Выполнить гигиеническую обработку рук', 'При необходимости надеть смотровые перчатки', 'Встать справа от пациента'] },
+      { title: 'Первичная оценка', items: ['Оценить кожные покровы', 'Оценить пальцы рук', 'Определить частоту пульса на лучевых артериях', 'Подсчитать частоту дыхательных движений', 'Оценить носовое дыхание'] },
+      { title: 'Осмотр и пальпация грудной клетки', items: ['Осмотреть форму, симметричность и движения грудной клетки', 'Оценить тип и ритм дыхания', 'Провести пальпацию грудной клетки в двух направлениях', 'Уточнить наличие болезненности', 'Оценить голосовое дрожание'] },
+      { title: 'Сравнительная перкуссия', items: ['Провести перкуссию спереди', 'Провести перкуссию по боковым поверхностям', 'Провести перкуссию сзади', 'Озвучить результат: ясный лёгочный звук во всех отделах'] },
+      { title: 'Аускультация лёгких', items: ['Выслушать симметричные участки спереди', 'Выслушать боковые поверхности', 'Выслушать заднюю поверхность', 'Озвучить результат: везикулярное дыхание во всех отделах', 'Предложить пациенту одеться'] },
+      { title: 'Измерение артериального давления', items: ['Правильно расположить пациента', 'Уточнить факторы, влияющие на АД', 'Выбрать размер манжеты', 'Проверить работоспособность тонометра', 'Наложить манжету и установить фонендоскоп', 'Измерить АД и медленно выпустить воздух', 'Повторить измерение на второй руке'] },
+      { title: 'Завершение', items: ['Сообщить об окончании осмотра', 'Обработать мембрану и оливы стетофонендоскопа', 'Утилизировать расходные материалы и перчатки', 'Выполнить гигиеническую обработку рук'] },
+    ];
+    const formatTime = (seconds: number) => `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
+    return (
+      <div className="min-h-screen bg-slate-50 p-4 md:p-7 text-slate-800">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Аккредик · Лечебное дело</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Диспансеризация</h1><p className="text-sm text-slate-500">Обследование дыхательной системы и измерение АД</p></div>
+            <div className="rounded-xl border border-sky-100 bg-white px-5 py-2 text-right shadow-sm"><p className="text-xs text-slate-500">Время станции</p><p className="text-2xl font-bold tabular-nums text-sky-800">{formatTime(timeLeft)}</p></div>
+          </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1.45fr_0.85fr]">
+            <section className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
+              <div className="border-b border-sky-100 bg-sky-50 px-5 py-3"><p className="text-sm font-semibold text-sky-900">Кабинет диспансеризации · симуляционная зона</p></div>
+              <div className="relative min-h-[480px] overflow-hidden bg-gradient-to-b from-[#eef6f8] to-[#dce9ec] p-5">
+                <div className="absolute inset-x-0 bottom-0 h-24 border-t border-[#cbdadd] bg-[#d7e3e5]" />
+                <div className="absolute left-7 top-7 rounded-xl border border-white bg-white/80 px-4 py-3 shadow-sm"><p className="text-xs font-semibold text-sky-800">Оснащение станции</p><p className="mt-1 text-sm text-slate-600">Стетофонендоскоп · тонометр</p><p className="text-sm text-slate-600">Манжеты · сантиметровая лента</p></div>
+                <div className="absolute bottom-24 left-1/2 h-20 w-64 -translate-x-1/2 rounded-t-2xl border border-[#aebfc2] bg-[#b8cbd0] shadow-md"><div className="absolute -bottom-12 left-7 h-12 w-3 bg-[#84999e]" /><div className="absolute -bottom-12 right-7 h-12 w-3 bg-[#84999e]" /></div>
+                <div className="absolute bottom-20 right-[13%] flex flex-col items-center"><div className="h-36 w-28 overflow-hidden rounded-t-[44px] border-4 border-white bg-[#d7b49b] shadow-md"><img src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" /></div><div className="h-24 w-44 rounded-t-[48px] border border-sky-200 bg-[#e7f2f5] shadow-md" /><p className="mt-2 text-sm font-semibold text-slate-700">Иван Иванович · пациент</p></div>
+                <div className="absolute bottom-20 left-[12%] flex flex-col items-center"><div className="flex h-28 w-24 items-center justify-center rounded-t-[44px] border-4 border-white bg-sky-100 shadow-md"><span className="text-5xl">+</span></div><div className="h-24 w-40 rounded-t-[48px] border border-sky-200 bg-white shadow-md" /><p className="mt-2 text-sm font-semibold text-slate-700">Место врача</p></div>
+                <div className="absolute right-5 top-5 rounded-xl border border-white bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm">Сценарий: норма</div>
+              </div>
+            </section>
+            <aside className="space-y-4">
+              <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-wide text-sky-700">Алгоритм станции</p><span className="text-xs text-slate-500">{dispPhase + 1} / {phases.length}</span></div>
+                <h2 className="mt-2 text-lg font-bold text-slate-900">{phases[dispPhase].title}</h2>
+                <div className="mt-3 space-y-2">{phases[dispPhase].items.map((item, index) => <div key={item} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">{index + 1}. {item}</div>)}</div>
+                <div className="mt-4 flex gap-2"><button disabled={dispPhase === 0} onClick={() => setDispPhase(value => Math.max(0, value - 1))} className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 disabled:opacity-40">Назад</button><button disabled={dispPhase === phases.length - 1} onClick={() => setDispPhase(value => Math.min(phases.length - 1, value + 1))} className="flex-1 rounded-lg bg-sky-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">Далее</button></div>
+              </div>
+              <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"><p className="text-xs font-bold uppercase tracking-wide text-sky-700">Данные сценария</p><p className="mt-2 text-sm text-slate-700">Пульс: 70 уд/мин</p><p className="text-sm text-slate-700">ЧДД: 16 в минуту</p><p className="text-sm text-slate-700">АД: 120/80 мм рт. ст.</p><p className="mt-2 text-xs text-slate-500">Показатели приведены как справочные данные сценария. Автоматическое измерение и оценивание пока не подключены.</p></div>
+              <button onClick={() => setStage('station_select')} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-600 hover:bg-slate-50">Выйти к выбору станций</button>
+            </aside>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'disp_finished') {
+    return <div className="min-h-screen bg-slate-50 p-6 flex items-center justify-center text-slate-800"><div className="w-full max-w-xl rounded-2xl border border-sky-100 bg-white p-8 text-center shadow-lg"><h1 className="text-2xl font-bold">Время станции завершено</h1><p className="mt-3 text-slate-600">Каркас станции «Диспансеризация» создан. Оценивание действий и интерактивные симуляторы будут подключены следующим этапом.</p><button onClick={() => setStage('station_select')} className="mt-6 rounded-xl bg-sky-700 px-6 py-3 font-bold text-white">К выбору станций</button></div></div>;
   }
 
   if (stage === 'iv_briefing') {
