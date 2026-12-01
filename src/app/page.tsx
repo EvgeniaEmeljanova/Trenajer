@@ -575,6 +575,8 @@ export default function Home() {
   const [ivPrepFeedback, setIvPrepFeedback] = useState('');
   const [ivPrepActiveObject, setIvPrepActiveObject] = useState<string | null>(null);
   const [ivEquipmentModalOpen, setIvEquipmentModalOpen] = useState(false);
+  const [ivSyringePackageModalOpen, setIvSyringePackageModalOpen] = useState(false);
+  const [ivSyringePackageOpened, setIvSyringePackageOpened] = useState(false);
   const [ivEquipmentCheckResult, setIvEquipmentCheckResult] = useState<'correct' | 'incorrect' | null>(null);
   const [ivMaterialChecks, setIvMaterialChecks] = useState<number[]>([]);
   const [ivAmpouleInfoChecks, setIvAmpouleInfoChecks] = useState<number[]>([]);
@@ -1864,7 +1866,12 @@ export default function Home() {
         const item = requiredEquipment.find(entry => entry.id === id);
         if (id === 'syringe') {
           setIvPrepEquipment(prev => prev.includes('syringe') ? prev : [...prev, 'syringe']);
-          setIvPrepFeedback(ivPrepAmpouleOpened ? 'Шприц выбран. Выберите назначенный объём, затем выполните набор препарата.' : 'Шприц выбран и проверен. Сначала проверьте маркировку и вскройте ампулу.');
+          if (!ivSyringePackageOpened) {
+            setIvSyringePackageModalOpen(true);
+            setIvPrepFeedback('');
+          } else {
+            setIvPrepFeedback(ivPrepAmpouleOpened ? 'Шприц выбран. Выберите назначенный объём, затем выполните набор препарата.' : 'Упаковка шприца уже вскрыта. Продолжайте подготовку.');
+          }
         } else if (id === 'needles') {
           setIvPrepEquipment(prev => prev.includes('needles') ? prev : [...prev, 'needles']);
           if (ivPrepSyringeFilled) {
@@ -1901,6 +1908,31 @@ export default function Home() {
             </div>
           </div>
           <IVRoomScene phase="Проверка и подготовка оснащения" imageSrc={ivPatientSeated ? "/iv-arm-sleeve.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле в процедурном кабинете" : "Процедурный кабинет с пациентом"} hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened ? <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Объём шприца</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('Препарат набран в назначенном объёме.');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('Объём не соответствует листу назначения. Проверьте назначение.');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div> : null} />
+          {stage === 'iv_prep' && ivSyringePackageModalOpen && (
+            <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Вскрытие стерильной упаковки шприца">
+              <div className="w-full max-w-2xl rounded-2xl border border-sky-200 bg-white p-5 shadow-2xl">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Станция 3 · подготовка шприца</p>
+                    <h2 className="mt-1 text-xl font-bold text-slate-900">Стерильная упаковка шприца</h2>
+                    <p className="mt-2 text-sm text-slate-600">Нажмите на сторону упаковки, где расположен поршень, чтобы смоделировать вскрытие.</p>
+                  </div>
+                  <button type="button" onClick={() => setIvSyringePackageModalOpen(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Закрыть</button>
+                </div>
+                <div className="mt-4 flex min-h-[220px] items-center justify-center rounded-xl bg-slate-50 p-3">
+                  <img src={ivSyringePackageOpened ? "/open_spritz.png" : "/shpriz.png"} alt={ivSyringePackageOpened ? "Вскрытая стерильная упаковка шприца" : "Шприц в закрытой стерильной упаковке"} className="max-h-[55vh] w-full object-contain" />
+                </div>
+                {!ivSyringePackageOpened ? (
+                  <button type="button" onClick={() => { setIvSyringePackageOpened(true); setIvAnswers(prev => ({ ...prev, iv_syringe_package: true })); setIvPrepFeedback('Стерильная упаковка шприца вскрыта со стороны поршня.'); }} className="mt-4 w-full rounded-xl bg-sky-700 px-5 py-3 text-sm font-bold text-white hover:bg-sky-800">Вскрыть со стороны поршня</button>
+                ) : (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-emerald-700">Упаковка вскрыта со стороны поршня.</p>
+                    <button type="button" onClick={() => setIvSyringePackageModalOpen(false)} className="rounded-xl bg-sky-700 px-5 py-3 text-sm font-bold text-white hover:bg-sky-800">Продолжить</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {stage === 'iv_prep' && ivAmpouleQualityModalOpen && (
             <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Проверка ампулы с лекарственным средством">
               <div className="w-full max-w-xl rounded-2xl border border-sky-200 bg-white p-5 shadow-2xl">
