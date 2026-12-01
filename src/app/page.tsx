@@ -2143,11 +2143,7 @@ export default function Home() {
         ]
       : !ivArmPulseRechecked
       ? [{ id: 'pulse-second', label: '53. Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
-      : [
-      { id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep },
-      ...(ivArmSecondSkinPrep ? [{ id: 'puncture', label: ivArmSecondBloodReturn ? 'Положение иглы подтверждено' : ivArmFirstBloodReturn ? 'Повторно проверить вену' : ivArmPunctureSiteSelected ? 'Подтвердить появление крови' : 'Выбрать место пункции', x: 53, y: 58, w: 10, h: 8, done: ivArmSecondBloodReturn }] : []),
-      ...(ivArmFirstBloodReturn && !ivArmTourniquetReleased ? [{ id: 'release', label: 'Снять жгут', x: 47, y: 49, w: 9, h: 8 }] : []),
-    ];
+      : [];
     const handleArmRoomClick = (id: string) => {
       if (id === 'examine' && ivPatientSleeveRaised && !ivArmVeinSelected) {
         setIvArmVeinModalOpen(true);
@@ -2232,6 +2228,11 @@ export default function Home() {
                 type="button"
                 onClick={() => {
                   const next = ivArmChecklistStep + 1;
+                  if (ivArmChecklistStep === 57 || ivArmChecklistStep === 59) {
+                    if (ivArmChecklistStep === 59) setIvAnswers(prev => ({ ...prev, iv_12: true }));
+                  }
+                  if (ivArmChecklistStep === 71) setIvAnswers(prev => ({ ...prev, iv_13: true }));
+                  if (ivArmChecklistStep === 74) setIvAnswers(prev => ({ ...prev, iv_14: true }));
                   if (ivArmChecklistStep === 75) setIvAnswers(prev => ({ ...prev, iv_15: true }));
                   if (ivArmChecklistStep === 76) setIvAnswers(prev => ({ ...prev, iv_16: true }));
                   if (ivArmChecklistStep === 80) setIvAnswers(prev => ({ ...prev, iv_17: true }));
@@ -2242,7 +2243,7 @@ export default function Home() {
                   if (ivArmChecklistStep === 90) setIvAnswers(prev => ({ ...prev, iv_22: true }));
                   if (ivArmChecklistStep === 91) setIvAnswers(prev => ({ ...prev, iv_23: true }));
                   if (ivArmChecklistStep === 92) {
-                    setIvAnswers(prev => ({ ...prev, iv_15: true, iv_16: true, iv_17: true, iv_18: true, iv_19: true, iv_20: true, iv_21: true, iv_22: true, iv_23: true, iv_24: true }));
+                    setIvAnswers(prev => ({ ...prev, iv_11: true, iv_12: true, iv_13: true, iv_14: true, iv_15: true, iv_16: true, iv_17: true, iv_18: true, iv_19: true, iv_20: true, iv_21: true, iv_22: true, iv_23: true, iv_24: true }));
                     setIvActionFlags(prev => ({ ...prev, iv_15: true, iv_16: true, iv_17: true, iv_18: true, iv_19: true, iv_20: true, iv_21: true, iv_22: true, iv_23: true, iv_24: true }));
                     setIvPrepFeedback('Алгоритм внутривенной инъекции завершён. Все действия до пункта 92 пройдены.');
                     setStage('iv_finished');
@@ -2285,7 +2286,8 @@ export default function Home() {
                     setIvArmFeedback('Пульс на лучевой артерии пропальпирован. Теперь наложите венозный жгут на среднюю треть плеча.');
                   } else {
                     setIvArmPulseRechecked(true);
-                    setIvArmFeedback('Пульс на лучевой артерии повторно проверен после наложения жгута. Продолжайте алгоритм.');
+                    setIvArmChecklistStep(54);
+                    setIvArmFeedback('Пульс на лучевой артерии повторно проверен. Продолжайте с пункта 54.');
                   }
                   setIvArmPulseModalOpen(false);
                 }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить пальпацию пульса на лучевой артерии">
