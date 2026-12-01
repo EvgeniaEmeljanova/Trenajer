@@ -582,6 +582,7 @@ export default function Home() {
   const [ivAmpouleQualityModalOpen, setIvAmpouleQualityModalOpen] = useState(false);
   const [ivPrescriptionOpen, setIvPrescriptionOpen] = useState(false);
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
+  const [ivConsentSigned, setIvConsentSigned] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
   const [ivArmTourniquetPosition, setIvArmTourniquetPosition] = useState('');
   const [ivArmGauzePlaced, setIvArmGauzePlaced] = useState(false);
@@ -1583,6 +1584,7 @@ export default function Home() {
       }
       if (ivCurrentCriterion === 7 && id === 'documents') {
         setIvPatientBubble('');
+        setIvConsentSigned(false);
         setIvConsentOpen(true);
         return;
       }
@@ -1786,7 +1788,7 @@ export default function Home() {
                     <p className="mt-2 border-b border-slate-400 pb-2">Николаенко Н.Н. · 0000000000</p>
                     <p className="text-xs text-slate-500">(Ф.И.О. гражданина, контактный телефон)</p>
                     <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                      <div><p className="font-semibold">Подпись пациента</p><p className="mt-5 border-b border-slate-500 pb-1 italic">Николаенко</p><p className="text-xs text-slate-500">(подпись — учебная имитация)</p></div>
+                      <div><p className="font-semibold">Подпись пациента</p><button type="button" onClick={() => setIvConsentSigned(true)} className={`mt-4 min-h-12 w-full rounded-lg border-b-2 px-3 py-2 text-left ${ivConsentSigned ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-dashed border-sky-500 bg-sky-50 text-sky-800 hover:bg-sky-100"}`}>{ivConsentSigned ? <span className="font-serif text-lg italic">Николаенко <span className="text-xs not-italic">✓ подписано</span></span> : "Нажмите здесь, чтобы пациент поставил подпись"}</button><p className="text-xs text-slate-500">(подпись — учебная имитация)</p></div>
                       <div><p className="font-semibold">Ф.И.О. медицинского работника</p><p className="mt-5 border-b border-slate-500 pb-1">&nbsp;</p><p className="text-xs text-slate-500">(заполняется медицинским работником)</p></div>
                     </div>
                     <p className="mt-4 border-b border-slate-500 pb-2">&nbsp;</p>
@@ -1796,13 +1798,13 @@ export default function Home() {
                 </div>
                 <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4">
                   <button type="button" onClick={() => setIvConsentOpen(false)} className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-700">Закрыть</button>
-                  <button type="button" onClick={() => {
+                  <button type="button" disabled={!ivConsentSigned} onClick={() => {
                     setIvConsentOpen(false);
                     setIvAnswers(prev => ({ ...prev, iv_05: true }));
                     setIvActionFlags(prev => ({ ...prev, iv_05: true }));
-                    setIvPrepFeedback('');
-                    setIvCurrentCriterion(7);
-                  }} className="rounded-xl bg-sky-700 px-5 py-3 font-bold text-white hover:bg-sky-800">Пациент подписал согласие — подтвердить</button>
+                    setIvPrepFeedback('Информированное добровольное согласие подписано пациентом.');
+                    setIvCurrentCriterion(8);
+                  }} className="rounded-xl bg-sky-700 px-5 py-3 font-bold text-white hover:bg-sky-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500">Подтвердить подписанное согласие</button>
                 </div>
               </div>
             </div>
