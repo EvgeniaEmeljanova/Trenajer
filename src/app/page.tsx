@@ -1954,23 +1954,24 @@ export default function Home() {
                   <button type="button" disabled={ivAmpouleQualityChecks.length!==3} onClick={()=>setIvAmpouleOpeningStep(1)} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Перейти к подготовке ампулы</button>
                 ) : (
                   <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Последовательность действий · {ivAmpouleOpeningStep} из 4</p>
+                    <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Последовательность действий · {ivAmpouleOpeningStep} из 5</p>
                     <p className="mt-2 font-semibold text-slate-900">{[
                       '29. Обработать ватные шарики кожным антисептиком.',
                       '30. Обработать шейку ампулы по кругу ватным шариком, удерживая ампулу одной рукой за широкую часть.',
                       '31. Второй рукой обернуть головку ампулы ватным шариком.',
-                      '32. Вскрыть ампулу.'
+                      '32. Вскрыть ампулу.',
+                      '33. Выбросить головку ампулы вместе с ватным шариком в непрокалываемый контейнер для сбора отходов класса Б.'
                     ][ivAmpouleOpeningStep-1]}</p>
                     <button type="button" onClick={()=>{
                       if(ivAmpouleOpeningStep===1) setIvArmSwabsPrepared(true);
-                      if(ivAmpouleOpeningStep<4) setIvAmpouleOpeningStep(prev=>prev+1);
+                      if(ivAmpouleOpeningStep<5) setIvAmpouleOpeningStep(prev=>prev+1);
                       else {
                         setIvAmpouleQualityModalOpen(false);
                         setIvPrepAmpouleOpened(true);
                         setIvPrepFeedback('Ампула подготовлена и вскрыта после обработки шейки и защиты головки ватным шариком.');
                         setIvAmpouleOpeningStep(0);
                       }
-                    }} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">{ivAmpouleOpeningStep===4?'Вскрыть ампулу':'Действие выполнено · Далее'}</button>
+                    }} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">{ivAmpouleOpeningStep===5?'Утилизировать головку ампулы и завершить':'Действие выполнено · Далее':'Действие выполнено · Далее'}</button>
                   </div>
                 )}
                 <button type="button" onClick={()=>{setIvAmpouleQualityModalOpen(false);setIvAmpouleOpeningStep(0);}} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Вернуться в процедурный кабинет</button>
