@@ -1556,9 +1556,9 @@ export default function Home() {
     ];
     const step = contactSteps[Math.min(ivCurrentCriterion, 8)];
     const contactHotspots: IVRoomHotspot[] = [
-      { id: 'patient', label: 'Пациент', x: 28, y: 48, w: 24, h: 78 },
-      { id: 'documents', label: 'Лист документов', x: 10, y: 80, w: 18, h: 23 },
-      { id: 'sink', label: 'Кожный антисептик на медицинском столике', x: 68, y: 58, w: 10, h: 20 },
+      { id: 'patient', label: 'Пациент', x: 46, y: 39, w: 25, h: 48 },
+      { id: 'documents', label: 'Лист документов', x: 13, y: 82, w: 20, h: 20 },
+      { id: 'sink', label: 'Кожный антисептик на медицинском столике', x: 79, y: 64, w: 11, h: 22 },
     ];
     const handleContactClick = (id: string) => {
       if ([0, 1, 2, 4, 5, 6].includes(ivCurrentCriterion) && id === 'patient') {
@@ -1822,10 +1822,10 @@ export default function Home() {
     const correctVolume = ivScenario.dose;
     const prepComplete = equipmentReady && ivPrepAmpouleChecked && ivPrepAmpouleOpened && ivPrepSyringeFilled && ivPrepNeedleChanged;
     const prepHotspots: IVRoomHotspot[] = [
-      // Оставлены только основные зоны кабинета; отдельные точки на каждом предмете убраны.
-      { id: 'patient', label: 'Пациент', x: 43, y: 40, w: 25, h: 48 },
-      { id: 'documents', label: 'Лист назначения', x: 9, y: 79, w: 19, h: 23 },
-      { id: 'sink', label: 'Раковина и антисептик', x: 57, y: 34, w: 25, h: 23 },
+      // Метки расположены непосредственно на пациенте, листе назначения и флаконе антисептика.
+      { id: 'patient', label: 'Пациент', x: 46, y: 39, w: 25, h: 48 },
+      { id: 'documents', label: 'Лист назначения', x: 13, y: 82, w: 20, h: 20 },
+      { id: 'sink', label: 'Кожный антисептик на медицинском столике', x: 79, y: 64, w: 11, h: 22 },
       { id: 'equipment_table', label: 'Процедурный стол — проверить оснащение', x: 72, y: 68, w: 27, h: 27, done: equipmentReady },
     ];
     const handlePrepRoomClick = (id: string) => {
