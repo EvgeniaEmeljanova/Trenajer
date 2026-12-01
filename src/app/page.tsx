@@ -2123,23 +2123,23 @@ export default function Home() {
   if (stage === 'iv_arm') {
     const tourniquetCorrect = ivArmTourniquetPosition === 'middle';
     const armHotspots: IVRoomHotspot[] = !ivPatientSleeveRaised
-      ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав', x: 54, y: 62, w: 25, h: 24 }]
+      ? [{ id: 'sleeve', label: 'Попросить пациента засучить рукав выше локтевого сгиба', x: 54, y: 62, w: 25, h: 24 }]
       : !ivArmVeinSelected
-      ? [{ id: 'examine', label: 'Осмотреть вены и выбрать подходящую', x: 54, y: 65, w: 28, h: 22 }]
+      ? [{ id: 'examine', label: '49. Осмотреть вены и выбрать подходящую для инъекции', x: 54, y: 65, w: 28, h: 22 }]
       : !ivArmElbowPadPlaced
-      ? [{ id: 'elbow-pad', label: 'Положить подушечку для забора крови под локоть', x: 54, y: 67, w: 25, h: 18 }]
+      ? [{ id: 'elbow-pad', label: '50. Обернуть салфеткой подушечку для забора крови и положить под локоть', x: 54, y: 67, w: 25, h: 18 }]
       : !ivArmPulseChecked
-      ? [{ id: 'pulse-first', label: 'Пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
+      ? [{ id: 'pulse-first', label: '51. Пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
       : !ivArmGauzePlaced
-      ? [{ id: 'gauze', label: 'Разместить марлевую салфетку на средней трети плеча', x: 48, y: 55, w: 15, h: 12 }]
+      ? [{ id: 'gauze', label: 'Подготовить салфетку для наложения жгута на средней трети плеча', x: 48, y: 55, w: 15, h: 12 }]
       : !tourniquetCorrect
       ? [
           { id: 'upper', label: 'Верхняя треть плеча', x: 48, y: 48, w: 12, h: 10, done: ivArmTourniquetPosition === 'upper' },
-          { id: 'middle', label: 'Средняя треть плеча · жгут', x: 48, y: 57, w: 12, h: 10, done: false },
+          { id: 'middle', label: '52. Средняя треть плеча · наложить жгут через ткань/салфетку/бинт', x: 48, y: 57, w: 12, h: 10, done: false },
           { id: 'lower', label: 'Нижняя треть плеча', x: 48, y: 66, w: 12, h: 9, done: ivArmTourniquetPosition === 'lower' },
         ]
       : !ivArmPulseRechecked
-      ? [{ id: 'pulse-second', label: 'Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
+      ? [{ id: 'pulse-second', label: '53. Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
       : [
       { id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep },
       ...(ivArmSecondSkinPrep ? [{ id: 'puncture', label: ivArmSecondBloodReturn ? 'Положение иглы подтверждено' : ivArmFirstBloodReturn ? 'Повторно проверить вену' : ivArmPunctureSiteSelected ? 'Подтвердить появление крови' : 'Выбрать место пункции', x: 53, y: 58, w: 10, h: 8, done: ivArmSecondBloodReturn }] : []),
@@ -2173,12 +2173,12 @@ export default function Home() {
       }
       if (id === 'gauze' && ivArmPulseChecked && !ivArmGauzePlaced) {
         setIvArmGauzePlaced(true);
-        setIvArmFeedback('Марлевая салфетка размещена на средней трети плеча. Теперь наложите жгут поверх салфетки.');
+        setIvArmFeedback('Защитная ткань/салфетка размещена на средней трети плеча. Наложите венозный жгут поверх неё.');
         return;
       }
       if (['upper','middle','lower'].includes(id) && ivArmGauzePlaced) {
         setIvArmTourniquetPosition(id);
-        setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
+        setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча поверх защитной ткани/салфетки/бинта.' : 'Неверное положение. По пункту 52 жгут необходимо наложить на среднюю треть плеча. Выберите правильную зону.');
         return;
       }
       if (id === 'skin' && ivArmPulseRechecked) {
@@ -2254,10 +2254,10 @@ export default function Home() {
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-3 sm:p-6">
               <div className="relative flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <div className="flex items-center justify-between gap-3 border-b border-sky-100 px-4 py-3 sm:px-6">
-                  <div><p className="text-xs font-bold uppercase tracking-wider text-sky-700">Пункт 50</p><h2 className="text-lg font-bold text-slate-900 sm:text-xl">Разместите подушечку для забора крови под локтем пациента</h2></div>
+                  <div><p className="text-xs font-bold uppercase tracking-wider text-sky-700">Пункт 50</p><h2 className="text-lg font-bold text-slate-900 sm:text-xl">Оберните подушечку салфеткой и разместите под локтевым сгибом пациента</h2></div>
                   <button type="button" onClick={() => setIvArmElbowPadModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
                 </div>
-                <button type="button" onClick={() => { setIvArmElbowPadPlaced(true); setIvArmElbowPadModalOpen(false); setIvArmFeedback('Подушечка для забора крови размещена под локтевым сгибом пациента. Переходите к проверке пульса.'); }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить размещение подушечки под локтем пациента">
+                <button type="button" onClick={() => { setIvArmElbowPadPlaced(true); setIvArmElbowPadModalOpen(false); setIvArmFeedback('Подушечка для забора крови обёрнута салфеткой и размещена под локтевым сгибом пациента. Переходите к пальпации пульса.'); }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить размещение подушечки под локтем пациента">
                   <img src="/iv-arm-elbow-pad.png" alt="Подушечка для забора крови, размещённая под локтем пациента" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Подушечка размещена под локтем</span>
                 </button>
