@@ -109,8 +109,8 @@ const SPECIALTIES = [
       { id: 'dispansarization', title: 'Станция 5: Диспансеризация — обследование дыхательной системы и измерение АД', type: 'disp', required: false },
       {
         id: 'random_exam',
-        title: 'Станция 6: Рандомный выбор — 1 из 3',
-        type: 'locked',
+        title: 'Станция 5: Физикальное обследование пациента — случайный выбор 1 из 3',
+        type: 'random_exam',
         required: false,
         choices: [
           'Физикальное обследование пациента: сердечно-сосудистая система',
@@ -345,7 +345,7 @@ const HOTSPOTS = [
   { id: 'aed', x: 72, y: 5, w: 8, h: 10, label: 'АНД' },
 ];
 
-type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'history_briefing' | 'history_room' | 'disp_briefing' | 'disp_room' | 'disp_finished' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished';
+type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'history_briefing' | 'history_room' | 'disp_briefing' | 'disp_room' | 'disp_finished' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished' | 'gi_station' | 'gi_other_placeholder';
 type RunMode = 'training' | 'exam';
 
 
@@ -550,11 +550,102 @@ const equipmentOptions = [
   requiredEquipment[16],
 ];
 
+
+const GI_SCENARIOS = ['Спленомегалия', 'Норма', 'Гепатомегалия, желтуха', 'Гепатоспленомегалия, желтуха', 'Асцит и гепатомегалия, желтуха'] as const;
+
+const GI_CRITERIA = [
+'Установил контакт с пациентом (поздоровался, представился)',
+'Идентифицировал пациента: ФИО и возраст, сверил с документацией',
+'Осведомился о самочувствии и наличии боли в животе',
+'Получил добровольное информированное согласие',
+'Объяснил положение пациента на кушетке',
+'Обработал руки гигиеническим способом перед обследованием',
+'Сел на стул рядом с пациентом правым боком к нему',
+'Объяснил оценку ладоней и пальцев рук',
+'Попросил опустить нижнее веко, продемонстрировал действие, оценил склеры',
+'Попросил открыть рот и достать языком до нёба',
+'Провёл осмотр живота и озвучил оцениваемые признаки',
+'Провёл аускультацию живота в эпигастрии, мезогастрии и гипогастрии',
+'Начал поверхностную пальпацию с правильной области',
+'Пропальпировал все девять областей живота',
+'Соблюдал технику поверхностной пальпации',
+'Уточнил болезненность при поверхностной пальпации',
+'Оценил апоневроз и пупочное кольцо',
+'Проверил симптом флюктуации',
+'Выполнил пальпацию сигмовидной кишки',
+'Выполнил пальпацию слепой кишки',
+'Выполнил пальпацию восходящей ободочной кишки',
+'Выполнил пальпацию нисходящей ободочной кишки',
+'Определил нижнюю границу желудка',
+'Выполнил пальпацию поперечной ободочной кишки',
+'Определил нижнюю границу печени перкуссией',
+'Выполнил пальпацию печени',
+'Выполнил перкуссию селезёнки',
+'Выполнил пальпацию селезёнки',
+'Уточнил самочувствие пациента и сообщил об окончании обследования',
+'Обработал руки гигиеническим способом после обследования',
+'Соблюдал правильную последовательность обследования'
+];
+
+const GI_REPORT_FIELDS = [
+{id:'mucosa',title:'1. Осмотр склер глаз и слизистых',options:['Без особенностей','Желтушность склер и слизистых','Бледность конъюнктивы']},
+{id:'abdomen',title:'2. Осмотр живота',options:['Без особенностей','Увеличен в размере','Расширение подкожных вен']},
+{id:'pain',title:'3. Болезненность при пальпации живота',options:['Не определяется','В эпигастрии','В правом подреберье','В левом подреберье','В левой подвздошной области','В правой подвздошной области','В околопупочной области']},
+{id:'muscle_tone',title:'4. Напряжение мышц передней брюшной стенки',options:['Да','Нет']},
+{id:'linea_alba',title:'5. Диастаз прямых мышц или расширение пупочного кольца',options:['Есть диастаз прямых мышц','Есть расширение пупочного кольца','Нет изменений']},
+{id:'ascites',title:'6. Наличие асцита (симптом флюктуации)',options:['Да','Нет']},
+{id:'liver_border',title:'7. Нижняя граница печени по среднеключичной линии',options:['У края реберной дуги','На 1 см и более ниже реберной дуги']},
+{id:'liver',title:'8. Печень',options:['Не пальпируется','Увеличена, гладкая поверхность, край закруглён','Увеличена, бугристая поверхность, край неровный']},
+{id:'spleen',title:'9. Селезёнка',options:['Не пальпируется','Увеличена в размере, пальпируется']},
+{id:'bowel',title:'10. Результат глубокой пальпации',options:['Сигмовидная кишка','Слепая кишка','Восходящая ободочная кишка','Нисходящая ободочная кишка','Поперечная ободочная кишка','Толстая кишка не пальпируется']},
+{id:'diagnosis',title:'11. Предварительная диагностическая гипотеза',options:['Норма','Гепатомегалия, желтуха','Спленомегалия','Гепатоспленомегалия, желтуха','Асцит, гепатомегалия, желтуха']},
+{id:'additional',title:'12. Необходимость дополнительного обследования',options:['Не требуется','УЗИ органов брюшной полости','МРТ органов брюшной полости','Лапароцентез']}
+];
+
+function GIStation({mode,track,onBack}:{mode:'training'|'exam';track:string;onBack:()=>void}) {
+  const [screen,setScreen]=useState<'briefing'|'room'|'report'|'finish'>('briefing');
+  const [scenario]=useState(()=>GI_SCENARIOS[Math.floor(Math.random()*GI_SCENARIOS.length)]);
+  const [timeLeft,setTimeLeft]=useState(600);
+  const [checked,setChecked]=useState<Record<number,boolean>>({});
+  const [answers,setAnswers]=useState<Record<string,string>>({});
+  const [activeGroup,setActiveGroup]=useState(0);
+  useEffect(()=>{
+    if(screen!=='room'&&screen!=='report') return;
+    if(timeLeft<=0){setScreen('finish');return;}
+    const timer=setInterval(()=>setTimeLeft(v=>v-1),1000);
+    return ()=>clearInterval(timer);
+  },[screen,timeLeft]);
+  const groups=[
+    {title:'Контакт и подготовка',from:0,to:7},
+    {title:'Осмотр пациента',from:8,to:10},
+    {title:'Аускультация и поверхностная пальпация',from:11,to:15},
+    {title:'Апоневроз и симптом флюктуации',from:16,to:17},
+    {title:'Глубокая пальпация кишечника',from:18,to:23},
+    {title:'Исследование печени и селезёнки',from:24,to:27},
+    {title:'Завершение обследования',from:28,to:30}
+  ];
+  const doneCount=Object.values(checked).filter(Boolean).length;
+  const formatTime=(v:number)=>String(Math.floor(Math.max(0,v)/60)).padStart(2,'0')+':'+String(Math.max(0,v)%60).padStart(2,'0');
+
+  if(screen==='briefing') return <div className="min-h-screen bg-slate-50 p-4 md:p-8 text-slate-800 flex items-center justify-center"><div className="w-full max-w-3xl rounded-2xl border border-sky-100 bg-white p-6 md:p-8 shadow-xl"><button onClick={onBack} className="mb-5 text-sky-700">← К выбору станций</button><p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Аккредик · Лечебное дело · Станция 5</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Физикальное обследование пациента</h1><p className="mt-1 text-lg text-sky-800">Желудочно-кишечный тракт</p><div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-5"><p className="font-bold text-sky-900">Задание станции</p><p className="mt-2 leading-relaxed">Вы — дежурный врач. Вас пригласили в приёмное отделение для проведения физикального обследования желудочно-кишечного тракта пациента. Выполните обследование и обязательно заполните форму заключения на компьютере.</p></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-slate-50 p-4"><p className="text-sm text-slate-500">Продолжительность</p><p className="text-2xl font-bold text-sky-800">10:00</p></div><div className="rounded-xl bg-slate-50 p-4"><p className="text-sm text-slate-500">Клиническая ситуация</p><p className="mt-1 font-bold text-slate-900">Определяется при входе на станцию</p></div></div><p className="mt-4 text-sm text-slate-500">Направление: {track}. Режим: {mode==='exam'?'Экзамен — без подсказок':'Обучение'}.</p><button onClick={()=>{setTimeLeft(600);setScreen('room');}} className="mt-7 w-full rounded-xl bg-sky-700 py-4 font-bold text-white">Войти на станцию</button></div></div>;
+
+  if(screen==='finish') return <div className="min-h-screen bg-slate-50 p-4 flex items-center justify-center text-slate-800"><div className="w-full max-w-2xl rounded-2xl border border-sky-100 bg-white p-7 shadow-xl"><h1 className="text-2xl font-bold text-slate-900">Станция завершена</h1><p className="mt-3 text-slate-600">Сценарий: {scenario}. Отмечено критериев: {doneCount} из 31. Заполнено разделов заключения: {Object.values(answers).filter(Boolean).length} из 12.</p><p className="mt-2 text-sm text-amber-700">Это каркас: итоговый балл пока не рассчитывается, пока действия алгоритма и автоматическая проверка заключения не связаны с официальными критериями.</p><button onClick={onBack} className="mt-6 w-full rounded-xl bg-sky-700 py-3 font-bold text-white">Вернуться к станциям</button></div></div>;
+
+  return <div className="min-h-screen bg-slate-50 p-4 md:p-7 text-slate-800"><div className="mx-auto max-w-7xl"><header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Аккредик · Лечебное дело · Станция 5</p><h1 className="mt-1 text-2xl font-bold text-slate-900">Физикальное обследование ЖКТ</h1><p className="text-sm text-slate-500">Сценарий: {scenario}</p></div><div className="rounded-xl border border-sky-100 bg-white px-5 py-2 text-right shadow-sm"><p className="text-xs text-slate-500">Время станции</p><p className="text-2xl font-bold tabular-nums text-sky-800">{formatTime(timeLeft)}</p></div></header>
+  <div className="mt-5 grid gap-5 lg:grid-cols-[1.05fr_0.95fr]"><section className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm"><div className="border-b border-sky-100 bg-sky-50 px-5 py-3"><p className="font-semibold text-sky-900">Кабинет физикального обследования</p></div><div className="relative min-h-[430px] overflow-hidden bg-gradient-to-b from-[#eef6f8] to-[#dce9ec] p-5"><div className="absolute inset-x-0 bottom-0 h-20 border-t border-[#cbdadd] bg-[#d7e3e5]"/><div className="absolute left-5 top-5 rounded-xl border border-white bg-white/85 p-3 shadow-sm"><p className="text-xs font-bold text-sky-800">Пациент</p><p className="text-sm font-semibold">Иванов Иван Иванович</p><p className="text-xs text-slate-500">35 лет</p></div><div className="absolute bottom-28 left-1/2 h-16 w-64 -translate-x-1/2 rounded-t-2xl border border-slate-300 bg-slate-200 shadow-md"/><div className="absolute bottom-44 left-1/2 h-48 w-28 -translate-x-1/2 rounded-[45%_45%_25%_25%] border-2 border-sky-300 bg-sky-100 shadow-inner"><div className="absolute left-1/2 top-7 h-10 w-10 -translate-x-1/2 rounded-full border border-sky-300 bg-[#f0d7c6]"/><div className="absolute left-1/2 top-20 h-24 w-20 -translate-x-1/2 rounded-[45%] border border-sky-200 bg-[#f2d9c9]"/></div><div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/85 px-4 py-2 text-xs text-slate-600 shadow">Симуляционная зона · пациент на кушетке</div></div><div className="border-t border-sky-100 p-4 flex flex-wrap gap-2"><button onClick={()=>setScreen('room')} className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white">Алгоритм обследования</button><button onClick={()=>setScreen('report')} className="rounded-lg border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-800">Компьютерное заключение</button><button onClick={()=>setScreen('finish')} className="ml-auto rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600">Завершить</button></div></section>
+  <aside className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><h2 className="font-bold text-slate-900">Этапы обследования</h2><span className="text-sm text-sky-800">{doneCount}/31</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-sky-600" style={{width:(doneCount/31*100)+'%'}}/></div><div className="mt-4 space-y-2">{groups.map((g,i)=><button key={g.title} onClick={()=>{setActiveGroup(i);setScreen('room');}} className={'w-full rounded-xl border p-3 text-left '+(activeGroup===i?'border-sky-400 bg-sky-50':'border-slate-100 bg-white')}><span className="text-sm font-semibold text-slate-800">{i+1}. {g.title}</span><span className="mt-1 block text-xs text-slate-500">{Array.from({length:g.to-g.from+1},(_,n)=>checked[g.from+n]?1:0).reduce((a,b)=>a+b,0)} из {g.to-g.from+1} критериев</span></button>)}</div><p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">Каркас интерфейса: отметки пока демонстрационные. В рабочей версии критерии будут засчитываться только после выполнения соответствующих действий.</p></aside></div>
+  {screen==='room'&&<section className="mt-5 rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">{groups[activeGroup].title}</h2><span className="text-xs text-slate-500">Официальный оценочный лист · пункты {groups[activeGroup].from+1}–{groups[activeGroup].to+1}</span></div><div className="mt-4 grid gap-2 md:grid-cols-2">{GI_CRITERIA.slice(groups[activeGroup].from,groups[activeGroup].to+1).map((criterion,offset)=>{const index=groups[activeGroup].from+offset;return <button key={index} onClick={()=>setChecked(prev=>({...prev,[index]:!prev[index]}))} className={'rounded-xl border p-3 text-left text-sm '+(checked[index]?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-slate-200 bg-white text-slate-700 hover:border-sky-300')}><span className="mr-2 font-bold">{index+1}.</span>{criterion}<span className="ml-2 font-bold">{checked[index]?'✓':'○'}</span></button>;})}</div><div className="mt-4 flex justify-between gap-2"><button disabled={activeGroup===0} onClick={()=>setActiveGroup(v=>Math.max(0,v-1))} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-30">Назад</button><button disabled={activeGroup===groups.length-1} onClick={()=>setActiveGroup(v=>Math.min(groups.length-1,v+1))} className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-30">Следующий этап</button></div></section>}
+  {screen==='report'&&<section className="mt-5 rounded-2xl border border-sky-100 bg-white p-5 shadow-sm"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-slate-900">Заключение по результатам физикального осмотра</h2><p className="text-sm text-slate-500">Выберите один верный ответ в каждом разделе</p></div><span className="rounded-lg bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800">12 разделов</span></div><div className="mt-4 grid gap-4 md:grid-cols-2">{GI_REPORT_FIELDS.map(field=><label key={field.id} className="block rounded-xl border border-slate-200 p-3"><span className="mb-2 block text-sm font-semibold text-slate-800">{field.title}</span><select value={answers[field.id]||''} onChange={event=>setAnswers(prev=>({...prev,[field.id]:event.target.value}))} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"><option value="">Выберите ответ</option>{field.options.map(option=><option key={option} value={option}>{option}</option>)}</select></label>)}</div><div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">Заполнено: {Object.values(answers).filter(Boolean).length} из 12</p><button onClick={()=>setScreen('finish')} className="rounded-xl bg-sky-700 px-5 py-3 font-semibold text-white">Завершить станцию</button></div><p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">Автоматическая сверка ответов с эталоном сценария будет подключена после верификации недостающих значений паспорта.</p></section>}
+  </div></div>;
+}
+
+
 export default function Home() {
   const [stage, setStage] = useState<Stage>('menu');
   const [runMode, setRunMode] = useState<RunMode>('training');
   const [selectedSpecialty, setSelectedSpecialty] = useState<string | null>(null);
   const [dispPhase, setDispPhase] = useState(0);
+  const [giTrack, setGiTrack] = useState('');
   const [ivScenarioIndex, setIvScenarioIndex] = useState(0);
   const [ivAnswers, setIvAnswers] = useState<Record<string, boolean>>({});
   const [ivPatientChatOpen, setIvPatientChatOpen] = useState(false);
@@ -872,6 +963,12 @@ export default function Home() {
   };
 
   const handleSelectStation = (station: any) => {
+    if (station.id === 'random_exam') {
+      const selected = station.choices[Math.floor(Math.random() * station.choices.length)];
+      setGiTrack(selected);
+      setStage(selected.includes('желудочно-кишечный тракт') ? 'gi_station' : 'gi_other_placeholder');
+      return;
+    }
     if (station.type === 'locked') return;
     if (station.id === 'dispansarization') {
       setTimeLeft(600);
@@ -1495,6 +1592,14 @@ export default function Home() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [challenge]);
+
+  if (stage === 'gi_station') {
+    return <GIStation mode={runMode} track={giTrack} onBack={() => setStage('station_select')} />;
+  }
+
+  if (stage === 'gi_other_placeholder') {
+    return <div className="min-h-screen bg-slate-50 p-4 flex items-center justify-center text-slate-800"><div className="w-full max-w-xl rounded-2xl border border-sky-100 bg-white p-7 shadow-xl"><p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Аккредик · Станция 5</p><h1 className="mt-2 text-2xl font-bold text-slate-900">Случайный вариант выбран</h1><p className="mt-3 text-slate-600">{giTrack}</p><p className="mt-2 text-sm text-amber-700">Эта ветка станции пока не собрана. Вернитесь к выбору станций, чтобы начать ещё раз.</p><button onClick={() => setStage('station_select')} className="mt-6 w-full rounded-xl bg-sky-700 py-3 font-semibold text-white">Вернуться к станциям</button></div></div>;
+  }
 
   if (stage === 'menu') {
     return (
