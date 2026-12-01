@@ -1971,7 +1971,7 @@ export default function Home() {
                         setIvPrepFeedback('Ампула подготовлена и вскрыта после обработки шейки и защиты головки ватным шариком.');
                         setIvAmpouleOpeningStep(0);
                       }
-                    }} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">{ivAmpouleOpeningStep===5?'Утилизировать головку ампулы и завершить':'Действие выполнено · Далее':'Действие выполнено · Далее'}</button>
+                    }} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">{ivAmpouleOpeningStep===5?'Утилизировать головку ампулы и завершить':'Действие выполнено · Далее'}</button>
                   </div>
                 )}
                 <button type="button" onClick={()=>{setIvAmpouleQualityModalOpen(false);setIvAmpouleOpeningStep(0);}} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Вернуться в процедурный кабинет</button>
