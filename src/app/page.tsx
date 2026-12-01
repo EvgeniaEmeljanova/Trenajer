@@ -101,11 +101,10 @@ const SPECIALTIES = [
       },
       { id: 'iv_injection', title: 'Станция 3: Внутривенная инъекция', type: 'iv', required: true },
       {
-        id: 'random_history',
-        title: 'Станция 4: Рандомный выбор — 1 из 2',
-        type: 'locked',
+        id: 'history_interview',
+        title: 'Станция 4: Сбор жалоб и анамнеза',
+        type: 'history',
         required: false,
-        choices: ['Диспансеризация', 'Сбор жалоб и анамнеза']
       },
       {
         id: 'random_exam',
@@ -345,7 +344,7 @@ const HOTSPOTS = [
   { id: 'aed', x: 72, y: 5, w: 8, h: 10, label: 'АНД' },
 ];
 
-type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished';
+type Stage = 'menu' | 'station_select' | 'briefing' | 'intro' | 'playing' | 'finished' | 'history_briefing' | 'history_room' | 'iv_briefing' | 'iv_contact' | 'iv_prep' | 'iv_arm' | 'iv_playing' | 'iv_finished';
 type RunMode = 'training' | 'exam';
 
 
@@ -865,6 +864,11 @@ export default function Home() {
 
   const handleSelectStation = (station: any) => {
     if (station.type === 'locked') return;
+    if (station.id === 'history_interview') {
+      setTimeLeft(600);
+      setStage('history_briefing');
+      return;
+    }
     if (station.id === 'iv_injection') {
       setIvScenarioIndex(Math.floor(Math.random() * IV_SCENARIOS.length));
       setIvAnswers({});
@@ -1517,6 +1521,99 @@ export default function Home() {
                 </div>
               </button>
             ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'history_briefing') {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-8 flex items-center justify-center">
+        <div className="w-full max-w-3xl rounded-2xl border border-sky-100 bg-white p-6 md:p-8 shadow-xl">
+          <button onClick={() => setStage('station_select')} className="mb-5 text-sky-700 hover:text-sky-900">← К выбору станций</button>
+          <p className="text-sm font-semibold uppercase tracking-wide text-sky-700">Первичная аккредитация · Лечебное дело · Станция 4</p>
+          <h1 className="mt-2 text-3xl font-bold text-slate-900">Сбор жалоб и анамнеза</h1>
+          <div className="mt-5 rounded-xl border border-sky-100 bg-sky-50 p-5">
+            <p className="font-bold text-sky-900">Задание станции</p>
+            <p className="mt-2 leading-relaxed">Вы врач по своей специальности. В кабинете Вас ожидает пациент. Проведите опрос с целью сбора жалоб и анамнеза. Завершите общение фразой «Перейдём к осмотру».</p>
+            <p className="mt-3 leading-relaxed">После опроса назовите выявленные жалобы и предположительные диагностические гипотезы, чтобы Вас мог слышать эксперт. Результаты опроса оформите в предложенной форме заключения.</p>
+          </div>
+          <div className="mt-5 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+            <div><p className="font-semibold">Продолжительность станции</p><p className="text-sm text-slate-500">10 минут · время на станции 8,5 минут</p></div>
+            <span className="text-xl font-bold tabular-nums text-sky-800">10:00</span>
+          </div>
+          <div className="mt-5">
+            <p className="mb-2 font-semibold text-slate-700">Режим прохождения</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => setRunMode('training')} className={`rounded-xl border-2 px-4 py-3 font-bold ${runMode === 'training' ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-600'}`}>Обучение</button>
+              <button onClick={() => setRunMode('exam')} className={`rounded-xl border-2 px-4 py-3 font-bold ${runMode === 'exam' ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-600'}`}>Экзамен</button>
+            </div>
+          </div>
+          <button onClick={() => { setTimeLeft(600); setStage('history_room'); }} className="mt-7 w-full rounded-xl bg-sky-700 py-4 font-bold text-white shadow-sm transition hover:bg-sky-800">Войти в кабинет</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage === 'history_room') {
+    return (
+      <div className="min-h-screen bg-slate-50 p-4 md:p-7 text-slate-800">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Аккредик · Лечебное дело</p>
+              <h1 className="mt-1 text-2xl font-bold text-slate-900">Сбор жалоб и анамнеза</h1>
+            </div>
+            <div className="rounded-xl border border-sky-100 bg-white px-4 py-2 text-right shadow-sm">
+              <p className="text-xs text-slate-500">Время станции</p><p className="text-2xl font-bold tabular-nums text-sky-800">10:00</p>
+            </div>
+          </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1.55fr_0.85fr]">
+            <section className="overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm">
+              <div className="border-b border-sky-100 bg-sky-50 px-5 py-3">
+                <p className="text-sm font-semibold text-sky-900">Кабинет врача · зона консультации</p>
+              </div>
+              <div className="relative min-h-[430px] overflow-hidden bg-gradient-to-b from-[#eef6f8] to-[#dce9ec] p-5">
+                <div className="absolute inset-x-0 bottom-0 h-24 border-t border-[#cbdadd] bg-[#d7e3e5]" />
+                <div className="absolute left-8 top-12 h-32 w-40 rounded-xl border border-white bg-white/70 shadow-sm">
+                  <div className="mx-auto mt-4 h-2 w-24 rounded bg-sky-200" />
+                  <div className="mx-auto mt-3 h-2 w-16 rounded bg-sky-100" />
+                  <div className="absolute -bottom-3 left-5 h-4 w-2 rounded bg-slate-400" /><div className="absolute -bottom-3 right-5 h-4 w-2 rounded bg-slate-400" />
+                </div>
+                <div className="absolute bottom-20 left-1/2 h-24 w-64 -translate-x-1/2 rounded-t-2xl border border-[#aebfc2] bg-[#b8cbd0] shadow-md">
+                  <div className="absolute -bottom-12 left-7 h-12 w-3 bg-[#84999e]" /><div className="absolute -bottom-12 right-7 h-12 w-3 bg-[#84999e]" />
+                  <div className="absolute left-1/2 top-1/2 h-5 w-16 -translate-x-1/2 -translate-y-1/2 rounded bg-white/80" />
+                </div>
+                <div className="absolute bottom-16 right-[12%] flex flex-col items-center">
+                  <div className="h-28 w-24 overflow-hidden rounded-t-[44px] border-4 border-white bg-[#d7b49b] shadow-md">
+                    <img src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" />
+                  </div>
+                  <div className="h-24 w-40 rounded-t-[48px] border border-sky-200 bg-[#e7f2f5] shadow-md" />
+                  <div className="mt-1 h-3 w-36 rounded bg-slate-400" />
+                  <p className="mt-2 text-sm font-semibold text-slate-700">Пациент</p>
+                </div>
+                <div className="absolute bottom-16 left-[12%] flex flex-col items-center">
+                  <div className="flex h-28 w-24 items-center justify-center rounded-t-[44px] border-4 border-white bg-sky-100 shadow-md"><span className="text-5xl">+</span></div>
+                  <div className="h-24 w-40 rounded-t-[48px] border border-sky-200 bg-white shadow-md" />
+                  <p className="mt-2 text-sm font-semibold text-slate-700">Место врача</p>
+                </div>
+                <div className="absolute right-5 top-5 rounded-xl border border-white bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm">Спокойная обстановка · пациент ожидает беседы</div>
+              </div>
+            </section>
+            <aside className="space-y-4">
+              <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+                <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Пациент</p>
+                <h2 className="mt-1 text-xl font-bold text-slate-900">Ожидает начала консультации</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">Поздоровайтесь, представьтесь и предложите пациенту удобно расположиться.</p>
+                <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">Данные пациента и его ответы будут определяться выбранным клиническим сценарием.</div>
+              </div>
+              <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+                <p className="text-sm font-semibold text-slate-800">Панель станции</p>
+                <p className="mt-2 text-sm text-slate-500">Свободный опрос пациента и оформление заключения будут подключены на следующем этапе.</p>
+                <button onClick={() => setStage('station_select')} className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-600 hover:bg-slate-50">Выйти к выбору станций</button>
+              </div>
+            </aside>
           </div>
         </div>
       </div>
