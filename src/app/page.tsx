@@ -359,8 +359,10 @@ function IVRoomScene({
   overlay,
   imageSrc = "/iv-procedure-room.png",
   imageAlt = "Процедурный кабинет для станции «Внутривенная инъекция»",
+  hideHotspotMarkers = false,
 }: {
   phase: string;
+  hideHotspotMarkers?: boolean;
   hotspots?: IVRoomHotspot[];
   onHotspotClick?: (id: string) => void;
   patientSpeech?: string;
@@ -400,7 +402,7 @@ function IVRoomScene({
                 className={`pointer-events-auto group absolute z-50 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 ${spot.w && spot.h ? '' : 'h-10 w-10'}`}
                 style={{ left: `${spot.x}%`, top: `${spot.y}%`, ...(spot.w && spot.h ? { width: `${spot.w}%`, height: `${spot.h}%` } : {}) }}
               >
-                <span className={`h-5 w-5 rounded-full border-[3px] border-white shadow-lg transition group-hover:scale-125 group-hover:ring-4 group-hover:ring-sky-300/40 ${spot.done ? 'bg-emerald-500' : 'bg-sky-600'}`} />
+                {!hideHotspotMarkers && <span className={`h-5 w-5 rounded-full border-[3px] border-white shadow-lg transition group-hover:scale-125 group-hover:ring-4 group-hover:ring-sky-300/40 ${spot.done ? 'bg-emerald-500' : 'bg-sky-600'}`} />}
               </button>
             ))}
           </div>
@@ -1875,8 +1877,8 @@ export default function Home() {
               <div className="rounded-xl bg-white border border-sky-200 px-5 py-3 text-center shadow-sm"><p className="text-xs text-slate-500">Осталось времени</p><p className={`text-2xl font-bold tabular-nums ${timeLeft < 60 ? 'text-red-600' : 'text-sky-800'}`}>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</p></div>
             </div>
           </div>
-          <IVRoomScene phase="Проверка и подготовка оснащения" imageSrc="/iv-procedure-room.png" hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened ? <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Объём шприца</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('Препарат набран в назначенном объёме.');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('Объём не соответствует листу назначения. Проверьте назначение.');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div> : null} />
-          {ivEquipmentModalOpen && (
+          <IVRoomScene phase="Проверка и подготовка оснащения" imageSrc="/iv-procedure-room.png" hideHotspotMarkers hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened ? <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Объём шприца</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('Препарат набран в назначенном объёме.');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('Объём не соответствует листу назначения. Проверьте назначение.');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div> : null} />
+          {stage === 'iv_prep' && ivEquipmentModalOpen && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Проверка оснащения процедурного стола">
               <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-2xl">
                 <div className="flex items-center justify-between border-b border-sky-100 bg-sky-50 px-5 py-4">
