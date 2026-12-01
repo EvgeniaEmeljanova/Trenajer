@@ -582,6 +582,7 @@ export default function Home() {
   const [ivAmpouleInfoChecks, setIvAmpouleInfoChecks] = useState<number[]>([]);
   const [ivAmpouleQualityChecks, setIvAmpouleQualityChecks] = useState<number[]>([]);
   const [ivAmpouleQualityModalOpen, setIvAmpouleQualityModalOpen] = useState(false);
+  const [ivAmpouleOpeningStep, setIvAmpouleOpeningStep] = useState(0);
   const [ivPrescriptionOpen, setIvPrescriptionOpen] = useState(false);
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivConsentSigned, setIvConsentSigned] = useState(false);
@@ -1949,8 +1950,30 @@ export default function Home() {
                   ))}
                 </div>
                 <p className="mt-3 text-xs font-semibold text-slate-600">Проверено: {ivAmpouleQualityChecks.length} из 3</p>
-                <button type="button" disabled={ivAmpouleQualityChecks.length!==3} onClick={()=>{setIvAmpouleQualityModalOpen(false);setIvPrepAmpouleOpened(true);setIvPrepFeedback('Целостность ампулы, срок годности и однородность лекарственного средства проверены. Ампула вскрыта в симуляции.');}} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Завершить проверку ампулы</button>
-                <button type="button" onClick={()=>setIvAmpouleQualityModalOpen(false)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Вернуться в процедурный кабинет</button>
+                {ivAmpouleOpeningStep === 0 ? (
+                  <button type="button" disabled={ivAmpouleQualityChecks.length!==3} onClick={()=>setIvAmpouleOpeningStep(1)} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Перейти к подготовке ампулы</button>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                    <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Последовательность действий · {ivAmpouleOpeningStep} из 4</p>
+                    <p className="mt-2 font-semibold text-slate-900">{[
+                      '29. Обработать ватные шарики кожным антисептиком.',
+                      '30. Обработать шейку ампулы по кругу ватным шариком, удерживая ампулу одной рукой за широкую часть.',
+                      '31. Второй рукой обернуть головку ампулы ватным шариком.',
+                      '32. Вскрыть ампулу.'
+                    ][ivAmpouleOpeningStep-1]}</p>
+                    <button type="button" onClick={()=>{
+                      if(ivAmpouleOpeningStep===1) setIvArmSwabsPrepared(true);
+                      if(ivAmpouleOpeningStep<4) setIvAmpouleOpeningStep(prev=>prev+1);
+                      else {
+                        setIvAmpouleQualityModalOpen(false);
+                        setIvPrepAmpouleOpened(true);
+                        setIvPrepFeedback('Ампула подготовлена и вскрыта после обработки шейки и защиты головки ватным шариком.');
+                        setIvAmpouleOpeningStep(0);
+                      }
+                    }} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">{ivAmpouleOpeningStep===4?'Вскрыть ампулу':'Действие выполнено · Далее'}</button>
+                  </div>
+                )}
+                <button type="button" onClick={()=>{setIvAmpouleQualityModalOpen(false);setIvAmpouleOpeningStep(0);}} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Вернуться в процедурный кабинет</button>
               </div>
             </div>
           )}
@@ -2116,8 +2139,6 @@ export default function Home() {
         ]
       : !ivArmPulseRechecked
       ? [{ id: 'pulse-second', label: 'Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
-      : !ivArmSwabsPrepared
-      ? [{ id: 'prepare-swabs', label: 'Обработать ватные шарики кожным антисептиком', x: 66, y: 68, w: 18, h: 15 }]
       : [
       { id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep },
       ...(ivArmSecondSkinPrep ? [{ id: 'puncture', label: ivArmSecondBloodReturn ? 'Положение иглы подтверждено' : ivArmFirstBloodReturn ? 'Повторно проверить вену' : ivArmPunctureSiteSelected ? 'Подтвердить появление крови' : 'Выбрать место пункции', x: 53, y: 58, w: 10, h: 8, done: ivArmSecondBloodReturn }] : []),
@@ -2157,11 +2178,6 @@ export default function Home() {
       if (['upper','middle','lower'].includes(id) && ivArmGauzePlaced) {
         setIvArmTourniquetPosition(id);
         setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
-        return;
-      }
-      if (id === 'prepare-swabs' && ivArmPulseRechecked && !ivArmSwabsPrepared) {
-        setIvArmSwabsPrepared(true);
-        setIvArmFeedback('Ватные шарики смочены кожным антисептиком. Теперь дважды обработайте место инъекции.');
         return;
       }
       if (id === 'skin' && ivArmPulseRechecked) {
