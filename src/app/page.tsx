@@ -412,44 +412,103 @@ function IVRoomScene({
 }
 
 function IVHandHygieneModal({ open, phase, onClose, onComplete }: { open: boolean; phase: 'before' | 'after'; onClose: () => void; onComplete: () => void }) {
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(-1);
   const steps = [
-    'Ладонь о ладонь',
-    'Правая ладонь по тыльной стороне левой кисти, затем наоборот',
-    'Ладони вместе, пальцы переплетены',
-    'Тыльные поверхности пальцев к противоположным ладоням',
-    'Круговое растирание больших пальцев',
-    'Круговое растирание кончиков пальцев о ладонь',
+    { title: 'Ладонь о ладонь', detail: 'Соедините ладони и энергично растирайте их движениями вперёд и назад.', cue: 'Обрабатываются поверхности обеих ладоней.' },
+    { title: 'Тыльные стороны кистей', detail: 'Правой ладонью растирайте тыльную сторону левой кисти, затем поменяйте руки.', cue: 'Не забудьте обработать обе кисти.' },
+    { title: 'Межпальцевые промежутки', detail: 'Соедините ладони, переплетите пальцы и растирайте промежутки между ними.', cue: 'Пальцы плотно соприкасаются.' },
+    { title: 'Тыльные стороны пальцев', detail: 'Согните пальцы и растирайте их тыльными поверхностями о противоположную ладонь. Повторите другой рукой.', cue: 'Обработайте пальцы обеих рук.' },
+    { title: 'Большие пальцы', detail: 'Обхватите большой палец одной руки другой ладонью и выполните круговые движения. Поменяйте руки.', cue: 'Каждый большой палец обрабатывается отдельно.' },
+    { title: 'Кончики пальцев', detail: 'Соберите пальцы одной руки вместе и круговыми движениями растирайте их кончики о ладонь другой руки. Повторите другой рукой.', cue: 'Особое внимание — кончикам пальцев и области вокруг ногтей.' },
   ];
+  useEffect(() => {
+    if (open) setStep(-1);
+  }, [open, phase]);
   if (!open) return null;
-  const done = step >= steps.length;
+  const applied = step >= 0;
+  const drying = step >= steps.length;
+  const completedMoves = Math.min(Math.max(step, 0), steps.length);
+  const current = steps[Math.min(completedMoves, steps.length - 1)];
+  const movementLabel = step < 0 ? 'Нанесение антисептика' : drying ? 'Завершение обработки' : current.title;
+  const movementDetail = step < 0
+    ? 'Нанесите достаточное количество кожного антисептика на сухие кисти, чтобы смочить все поверхности.'
+    : drying
+      ? 'Продолжайте растирать кисти до полного высыхания. Не вытирайте антисептик салфеткой.'
+      : current.detail;
+  const arrowPaths = [
+    'M128 78 C151 52 178 52 198 77',
+    'M128 82 C151 105 177 105 198 82',
+    'M112 66 C145 35 179 36 207 67',
+    'M115 96 C145 122 179 122 205 96',
+    'M151 45 C178 32 202 49 197 72',
+    'M151 111 C178 124 202 107 197 84',
+  ];
   return (
-    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-3 sm:p-5" role="dialog" aria-modal="true" aria-label="Гигиеническая обработка рук">
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-sky-200 bg-white text-slate-900 shadow-2xl">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/75 p-3 sm:p-5" role="dialog" aria-modal="true" aria-label="Интерактивная гигиеническая обработка рук">
+      <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-sky-200 bg-white text-slate-900 shadow-2xl">
         <div className="border-b border-sky-100 bg-sky-50 px-5 py-4">
-          <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Гигиена рук · обработка кожным антисептиком</p>
-          <h2 className="mt-1 text-xl font-bold">{phase === 'before' ? 'Перед манипуляцией' : 'После манипуляции'}</h2>
-          <p className="mt-1 text-sm text-slate-600">Нанесите кожный антисептик и последовательно выполните движения для обработки всех поверхностей кистей.</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Интерактивный тренажёр · кожный антисептик</p>
+          <h2 className="mt-1 text-xl font-bold">{phase === 'before' ? 'Гигиеническая обработка рук перед манипуляцией' : 'Гигиеническая обработка рук после манипуляции'}</h2>
+          <p className="mt-1 text-sm text-slate-600">Выполните все движения по порядку. Каждый этап подтверждается отдельно.</p>
         </div>
         <div className="p-5">
-          <div className="mb-4 flex items-center justify-between text-xs font-semibold text-slate-500"><span>Этап {Math.min(step + 1, steps.length)} из {steps.length}</span><span>{Math.round(step / steps.length * 100)}%</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-sky-600 transition-all" style={{ width: `${step / steps.length * 100}%` }} /></div>
-          <div className="my-6 rounded-xl border border-sky-100 bg-sky-50/70 p-6 text-center">
-            <div className="mb-3 text-5xl" aria-hidden="true">👐</div>
-            <p className="text-lg font-bold text-sky-950">{done ? 'Обработка завершена' : steps[step]}</p>
-            <p className="mt-2 text-sm text-slate-600">{done ? 'Все этапы последовательности выполнены в симуляции.' : 'Выполните движение, затем перейдите к следующему.'}</p>
+          <div className="mb-3 flex items-center justify-between gap-3 text-xs font-semibold text-slate-500">
+            <span>{step < 0 ? 'Подготовка' : drying ? 'Последний этап' : `Движение ${completedMoves} из 6`}</span>
+            <span>{Math.round(completedMoves / steps.length * 100)}%</span>
           </div>
-          <p className="text-xs leading-relaxed text-slate-500">В тренажёре моделируется обработка кожным антисептиком. Мытьё рук с мылом дополнительно не требуется. Соблюдайте инструкцию к применяемому антисептику и время экспозиции, указанные производителем.</p>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-sky-600 transition-all duration-300" style={{ width: `${completedMoves / steps.length * 100}%` }} />
+          </div>
+          <div className="my-5 grid gap-4 md:grid-cols-[1.05fr_1fr] md:items-center">
+            <div className="rounded-xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-3">
+              <svg viewBox="0 0 320 170" role="img" aria-label="Схема кистей рук и направления растирания" className="mx-auto block w-full max-w-sm">
+                <defs>
+                  <marker id="iv-hand-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#0284c7" strokeWidth="1.5" /></marker>
+                </defs>
+                <path d="M48 125 L48 91 Q48 82 56 82 Q63 82 63 91 L63 62 Q63 53 71 53 Q79 53 79 62 L79 86 L79 45 Q79 36 87 36 Q95 36 95 45 L95 86 L95 53 Q95 44 103 44 Q111 44 111 53 L111 91 Q111 101 105 110 L101 132 Q98 143 86 143 L62 143 Q48 141 48 125 Z" fill="#f2c7a8" stroke="#9a674e" strokeWidth="2" />
+                <path d="M272 125 L272 91 Q272 82 264 82 Q257 82 257 91 L257 62 Q257 53 249 53 Q241 53 241 62 L241 86 L241 45 Q241 36 233 36 Q225 36 225 45 L225 86 L225 53 Q225 44 217 44 Q209 44 209 53 L209 91 Q209 101 215 110 L219 132 Q222 143 234 143 L258 143 Q272 141 272 125 Z" fill="#f2c7a8" stroke="#9a674e" strokeWidth="2" />
+                <path d="M63 113 Q80 100 98 113 M257 113 Q240 100 222 113" fill="none" stroke="#d49a79" strokeWidth="2" strokeLinecap="round" />
+                {applied && !drying && <path d={arrowPaths[completedMoves]} fill="none" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" strokeDasharray="7 5" markerEnd="url(#iv-hand-arrow)" className="animate-pulse" />}
+                {step < 0 && <g><circle cx="160" cy="85" r="25" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="2" /><path d="M150 85 H170 M160 75 V95" stroke="#0284c7" strokeWidth="3" strokeLinecap="round" /></g>}
+                {drying && <g><circle cx="160" cy="85" r="25" fill="#dcfce7" stroke="#22c55e" strokeWidth="2" /><path d="M148 85 L156 93 L173 75" fill="none" stroke="#15803d" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></g>}
+                <text x="80" y="160" textAnchor="middle" fontSize="10" fill="#64748b">Левая кисть</text>
+                <text x="240" y="160" textAnchor="middle" fontSize="10" fill="#64748b">Правая кисть</text>
+              </svg>
+              <p className="mt-1 text-center text-[11px] text-slate-500">Схема положения кистей · направление движения показано стрелкой</p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wide text-sky-700">{movementLabel}</p>
+              <h3 className="mt-2 text-lg font-bold leading-snug text-sky-950">{step < 0 ? 'Нанесите кожный антисептик' : drying ? 'Дождитесь полного высыхания' : current.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-700">{movementDetail}</p>
+              {!drying && step >= 0 && <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800">{current.cue}</p>}
+              {step < 0 && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Начинайте обработку только сухих кистей. Следуйте инструкции к используемому антисептику.</p>}
+              {drying && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">Все шесть движений выполнены. Обработка завершится после высыхания антисептика.</p>}
+            </div>
+          </div>
+          <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {steps.map((item, index) => (
+              <div key={item.title} className={`rounded-lg border px-2 py-2 text-center text-[10px] font-semibold leading-tight ${index < completedMoves ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : index === completedMoves && applied && !drying ? 'border-sky-300 bg-sky-50 text-sky-900' : 'border-slate-200 bg-slate-50 text-slate-400'}`}>
+                <span className="mx-auto mb-1 flex h-5 w-5 items-center justify-center rounded-full bg-white text-[10px]">{index < completedMoves ? '✓' : index + 1}</span>
+                {['Ладони', 'Тыльные', 'Между пальцами', 'Тыльная сторона пальцев', 'Большие пальцы', 'Кончики пальцев'][index]}
+              </div>
+            ))}
+          </div>
+          <p className="text-xs leading-relaxed text-slate-500">После всех движений продолжайте растирание до полного высыхания. Не смывайте и не вытирайте антисептик. Дополнительное мытьё рук с мылом в этой последовательности не предусмотрено.</p>
         </div>
-        <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4">
-          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Отмена</button>
-          {!done ? <button type="button" onClick={() => setStep(value => value + 1)} className="rounded-xl bg-sky-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-800">{step === 0 ? 'Антисептик нанесён · Далее' : 'Следующее движение'}</button> : <button type="button" onClick={onComplete} className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Завершить обработку</button>}
+        <div className="flex flex-wrap justify-between gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4">
+          <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Закрыть</button>
+          {step < 0 ? (
+            <button type="button" onClick={() => setStep(0)} className="rounded-xl bg-sky-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-800">Антисептик нанесён · Начать</button>
+          ) : !drying ? (
+            <button type="button" onClick={() => setStep(value => value + 1)} className="rounded-xl bg-sky-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-sky-800">Движение выполнено · Далее</button>
+          ) : (
+            <button type="button" onClick={onComplete} className="rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">Завершить обработку</button>
+          )}
         </div>
       </div>
     </div>
   );
 }
-
 const requiredEquipment = [
   { id: 'bix', label: 'Бикс с ватными шариками' },
   { id: 'forceps', label: 'Пинцет в стерильном крафт-пакете, в стерильной ёмкости' },
