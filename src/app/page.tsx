@@ -576,6 +576,7 @@ export default function Home() {
   const [ivPrepActiveObject, setIvPrepActiveObject] = useState<string | null>(null);
   const [ivEquipmentModalOpen, setIvEquipmentModalOpen] = useState(false);
   const [ivEquipmentCheckResult, setIvEquipmentCheckResult] = useState<'correct' | 'incorrect' | null>(null);
+  const [ivMaterialChecks, setIvMaterialChecks] = useState<number[]>([]);
   const [ivPrescriptionOpen, setIvPrescriptionOpen] = useState(false);
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
@@ -1925,6 +1926,21 @@ export default function Home() {
                     <p className="text-xs text-slate-500">Выбрано предметов: {ivPrepEquipment.filter(id => [...requiredEquipment, ...extraEquipment].some(item => item.id === id)).length}</p>
                     {ivEquipmentCheckResult === 'correct' && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Верно. Все 17 необходимых предметов выбраны, лишние не отмечены.</p>}
                     {ivEquipmentCheckResult === 'incorrect' && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900">Пока неверно. Проверьте необходимые предметы и не выбирайте лишние.</p>}
+                    {ivEquipmentCheckResult === 'correct' && (
+                      <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                        <h3 className="font-bold text-slate-900">Проверка материалов и стерильных упаковок</h3>
+                        <p className="mt-1 text-xs text-slate-600">Последовательно выполните все 9 проверок.</p>
+                        <div className="mt-3 space-y-2">
+                          {["Уточнить объём шприца: соответствует ли он объёму вводимого препарата с учётом разведения.","Проверить срок годности шприца.","Проверить целостность стерильной упаковки шприца.","Уточнить длину и толщину дополнительной иглы.","Проверить срок годности дополнительной иглы.","Проверить целостность стерильной упаковки дополнительной иглы.","Проверить срок годности стерильной упаковки лотка.","Проверить целостность стерильной упаковки лотка.","Проверить время вскрытия стерильного крафт-пакета пинцета."].map((item, index) => (
+                            <button key={index} type="button" aria-pressed={ivMaterialChecks.includes(index)} onClick={() => setIvMaterialChecks(prev => prev.includes(index) ? prev : [...prev, index])} className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-sm ${ivMaterialChecks.includes(index) ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-700 hover:border-sky-400'}`}>
+                              <span className="font-bold">{ivMaterialChecks.includes(index) ? '✓' : '○'}</span><span>{item}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-3 text-xs font-semibold text-slate-600">Выполнено: {ivMaterialChecks.length} из 9</p>
+                        <button type="button" disabled={ivMaterialChecks.length !== 9} onClick={() => { setIvEquipmentModalOpen(false); setIvPrepFeedback('Проверка всех 9 пунктов материалов и стерильных упаковок выполнена. Продолжайте подготовку.'); }} className="mt-3 w-full rounded-lg bg-sky-700 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Завершить проверку материалов</button>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap justify-between gap-3 border-t border-sky-100 bg-slate-50 px-5 py-4">
