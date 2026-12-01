@@ -1544,23 +1544,24 @@ export default function Home() {
   if (stage === 'iv_contact') {
     const ivScenario = IV_SCENARIOS[ivScenarioIndex];
     const contactSteps = [
-      { title: 'Установить контакт с пациентом', detail: 'Поздоровайтесь, представьтесь и обозначьте свою роль.', object: 'patient' },
-      { title: 'Идентифицировать пациента', detail: 'Попросите пациента назвать ФИО и возраст, затем сверьте сведения с листом назначения.', object: 'patient' },
+      { title: 'Поздороваться с пациентом', detail: 'Обратитесь к пациенту и поздоровайтесь: «Здравствуйте».', object: 'patient' },
+      { title: 'Представиться, обозначить свою роль', detail: 'Назовите своё имя и отчётливо обозначьте свою роль медицинского работника.', object: 'patient' },
+      { title: 'Уточнить данные пациента', detail: 'Попросите пациента назвать фамилию, имя, отчество и возраст. Затем сверьте все четыре сведения с медицинской документацией.', object: 'patient' },
       { title: 'Предложить пациенту присесть', detail: 'После сверки данных пригласите пациента присесть в процедурное кресло.', object: 'patient' },
       { title: 'Уточнить самочувствие пациента', detail: 'Обратитесь к пациенту по имени и отчеству: «Николай Николаевич, как Вы себя чувствуете?».', object: 'patient' },
       { title: 'Информировать о предстоящей манипуляции', detail: 'Объясните пациенту, что ему предстоит внутривенная инъекция назначенного препарата.', object: 'patient' },
       { title: 'Уточнить переносимость инъекций и аллергологический анамнез', detail: 'Спросите об аллергических реакциях в анамнезе и отдельно уточните реакцию на назначенное лекарственное средство.', object: 'patient' },
-      { title: 'Убедиться в наличии информированного добровольного согласия', detail: 'Повторно нажмите на документы и откройте форму информированного добровольного согласия.', object: 'documents' },
+      { title: 'Убедиться в наличии информированного добровольного согласия', detail: 'Откройте документы и проверьте наличие информированного добровольного согласия.', object: 'documents' },
       { title: 'Выполнить гигиеническую обработку рук', detail: 'Нажмите на дозатор у раковины и выполните гигиеническую обработку рук.', object: 'sink' },
     ];
-    const step = contactSteps[Math.min(ivCurrentCriterion, 7)];
+    const step = contactSteps[Math.min(ivCurrentCriterion, 8)];
     const contactHotspots: IVRoomHotspot[] = [
       { id: 'patient', label: 'Пациент', x: 28, y: 48, w: 24, h: 78 },
       { id: 'documents', label: 'Лист документов', x: 10, y: 80, w: 18, h: 23 },
       { id: 'sink', label: 'Раковина и дозатор', x: 59, y: 36, w: 20, h: 24 },
     ];
     const handleContactClick = (id: string) => {
-      if ([0, 1, 3, 4, 5].includes(ivCurrentCriterion) && id === 'patient') {
+      if ([0, 1, 2, 4, 5, 6].includes(ivCurrentCriterion) && id === 'patient') {
         if (ivCurrentCriterion === 0) {
           setIvPatientChatMessages([]);
           setIvPatientChatInput('');
@@ -1570,7 +1571,7 @@ export default function Home() {
         setIvPatientChatOpen(true);
         return;
       }
-      if (ivCurrentCriterion === 1 && id === 'documents') {
+      if (ivCurrentCriterion === 2 && id === 'documents') {
         setIvPatientBubble('');
         if (!ivIdentityResponseReceived) {
           setIvPrepFeedback('Сначала попросите пациента назвать ФИО и возраст. Затем откройте лист назначения для сверки.');
@@ -1580,7 +1581,7 @@ export default function Home() {
         setIvPrepFeedback('Сверьте ФИО и возраст пациента с листом назначения.');
         return;
       }
-      if (ivCurrentCriterion === 6 && id === 'documents') {
+      if (ivCurrentCriterion === 7 && id === 'documents') {
         setIvPatientBubble('');
         setIvConsentOpen(true);
         return;
@@ -1589,14 +1590,14 @@ export default function Home() {
         setIvPrepFeedback('Сейчас выполните действие с нужным объектом: ' + (step.object === 'patient' ? 'пациентом' : step.object === 'documents' ? 'документами' : 'дозатором у раковины') + '.');
         return;
       }
-      if (ivCurrentCriterion === 2) {
+      if (ivCurrentCriterion === 3) {
         setIvPatientSeated(true);
         setIvPatientBubble('Хорошо, я присяду.');
         setIvPrepFeedback('Пациент приглашён присесть в процедурное кресло.');
-        setIvCurrentCriterion(3);
+        setIvCurrentCriterion(4);
         return;
       }
-      if (ivCurrentCriterion === 7) {
+      if (ivCurrentCriterion === 8) {
         setIvHandHygienePhase('before');
         return;
       }
@@ -1608,75 +1609,79 @@ export default function Home() {
         if (audio) playAudio(audio);
       };
       const valid = ivCurrentCriterion === 0
-        ? (!ivGreetingSent ? message === 'Здравствуйте.' : message === 'Я Анна, я врач.')
+        ? message === 'Здравствуйте.'
         : ivCurrentCriterion === 1
-          ? message === 'Назовите, пожалуйста, Ваши фамилию, имя, отчество и возраст.'
-          : ivCurrentCriterion === 3
-            ? ['Николай Николаевич, как Вы себя чувствуете?', 'Есть ли сейчас жалобы на самочувствие?'].includes(message)
+          ? message === 'Я Анна, я врач.'
+          : ivCurrentCriterion === 2
+            ? message === 'Назовите, пожалуйста, Ваши фамилию, имя, отчество и возраст.'
             : ivCurrentCriterion === 4
-              ? ['Сейчас я выполню Вам внутривенную инъекцию назначенного препарата.', 'Вам назначена внутривенная инъекция. Я объясню ход процедуры и отвечу на Ваши вопросы.'].includes(message)
-              : ['Были ли у Вас аллергические реакции на лекарства?', 'Есть ли у Вас аллергия на назначенный препарат?', 'Были ли у Вас аллергические реакции в анамнезе и на этот препарат?'].includes(message);
+              ? ['Николай Николаевич, как Вы себя чувствуете?', 'Есть ли сейчас жалобы на самочувствие?'].includes(message)
+              : ivCurrentCriterion === 5
+                ? ['Сейчас я выполню Вам внутривенную инъекцию назначенного препарата.', 'Вам назначена внутривенная инъекция. Я объясню ход процедуры и отвечу на Ваши вопросы.'].includes(message)
+                : ['Были ли у Вас аллергические реакции на лекарства?', 'Есть ли у Вас аллергия на назначенный препарат?', 'Были ли у Вас аллергические реакции в анамнезе и на этот препарат?'].includes(message);
       if (!valid) {
         setIvPrepFeedback('Эта реплика не соответствует текущему этапу. Выберите подходящий вопрос или объяснение.');
         return;
       }
       if (ivCurrentCriterion === 0) {
-        if (!ivGreetingSent) {
-          setIvPatientChatMessages(prev => [...prev, {sender:'student',text:message}, {sender:'patient',text:'Здравствуйте!'}]);
-          setIvPatientBubble('Здравствуйте!');
-          setIvGreetingSent(true);
-          setIvPrepFeedback('Теперь представьтесь и обозначьте свою роль.');
-          return;
-        }
-        reply('Очень приятно. Я готов ответить на Ваши вопросы.');
-        setIvAnswers(prev => ({...prev,iv_01:true}));
-        setIvActionFlags(prev => ({...prev,iv_01:true}));
-        setIvPrepFeedback('Контакт установлен.');
+        reply('Здравствуйте!');
+        setIvGreetingSent(true);
+        setIvPrepFeedback('Пациент поздоровался. Теперь представьтесь и обозначьте свою роль.');
+        setIvPatientChatOpen(false);
         setIvCurrentCriterion(1);
         return;
       }
       if (ivCurrentCriterion === 1) {
+        reply('Очень приятно. Я готов ответить на Ваши вопросы.');
+        setIvAnswers(prev => ({...prev,iv_01:true}));
+        setIvActionFlags(prev => ({...prev,iv_01:true}));
+        setIvPrepFeedback('Вы представились и обозначили свою роль. Теперь уточните фамилию, имя, отчество и возраст пациента.');
+        setIvPatientChatOpen(false);
+        setIvCurrentCriterion(2);
+        return;
+      }
+      if (ivCurrentCriterion === 2) {
         const answer='Николаенко Николай Николаевич, 30 лет.';
         reply(answer,'Николаенко Николай Николаевич, тридцать лет.');
         setIvIdentityResponseReceived(true);
-        setIvPrepFeedback('Пациент назвал ФИО и возраст. Откройте лист назначения и сверьте данные.');
+        setIvPrepFeedback('Пациент назвал фамилию, имя, отчество и возраст. Откройте лист назначения и сверьте все данные.');
         return;
       }
-      if (ivCurrentCriterion === 3) {
+      if (ivCurrentCriterion === 4) {
         reply('Чувствую себя нормально. Спасибо.');
         setIvAnswers(prev => ({...prev,iv_03:true}));
         setIvActionFlags(prev => ({...prev,iv_03:true}));
         setIvPrepFeedback('Самочувствие пациента уточнено.');
-        setIvCurrentCriterion(4);
-        return;
-      }
-      if (ivCurrentCriterion === 4) {
-        reply('Хорошо, я понял. Спасибо за объяснение.');
-        setIvPrepFeedback('Пациент проинформирован о предстоящей внутривенной инъекции.');
         setIvCurrentCriterion(5);
         return;
       }
       if (ivCurrentCriterion === 5) {
+        reply('Хорошо, я понял. Спасибо за объяснение.');
+        setIvPrepFeedback('Пациент проинформирован о предстоящей внутривенной инъекции.');
+        setIvCurrentCriterion(6);
+        return;
+      }
+      if (ivCurrentCriterion === 6) {
         reply('Нет, аллергических реакций не было. Этот препарат ранее переносил хорошо.');
         setIvAnswers(prev => ({...prev,iv_04:true}));
         setIvActionFlags(prev => ({...prev,iv_04:true}));
         setIvPrepFeedback('Переносимость инъекций и аллергологический анамнез уточнены.');
         setIvPatientChatOpen(false);
-        setIvCurrentCriterion(6);
+        setIvCurrentCriterion(7);
       }
     };
     const patientOptions = ivCurrentCriterion === 0
-      ? (!ivGreetingSent
-        ? ['Здравствуйте.', 'Вы по записи?', 'У нас проветривание.', 'Садитесь в кресло.']
-        : ['Я Анна, я врач.', 'Здравствуйте, проходите, пожалуйста.', 'Я сейчас проведу Вам процедуру.', 'Присаживайтесь, пожалуйста.', 'Скажите, Вы уже подготовились?'])
+      ? ['Здравствуйте.', 'Вы по записи?', 'У нас проветривание.', 'Садитесь в кресло.']
       : ivCurrentCriterion === 1
-        ? ['Назовите, пожалуйста, Ваши фамилию, имя, отчество и возраст.', 'Как Вы себя чувствуете?', 'Есть ли у Вас аллергия на лекарственные препараты?', 'Получали ли Вы раньше внутривенные инъекции?', 'Принимали ли Вы сегодня какие-либо лекарства?']
-        : ivCurrentCriterion === 3
-          ? ['Николай Николаевич, как Вы себя чувствуете?', 'Есть ли сейчас жалобы на самочувствие?', 'Назовите Ваши ФИО и возраст.', 'Есть ли у Вас аллергия на лекарства?']
+        ? ['Я Анна, я врач.', 'Я медицинская сестра, выполняю назначенную процедуру.', 'Я сейчас проведу Вам процедуру.', 'Присаживайтесь, пожалуйста.']
+        : ivCurrentCriterion === 2
+          ? ['Назовите, пожалуйста, Ваши фамилию, имя, отчество и возраст.', 'Как Вы себя чувствуете?', 'Есть ли у Вас аллергия на лекарственные препараты?', 'Получали ли Вы раньше внутривенные инъекции?']
           : ivCurrentCriterion === 4
-            ? ['Сейчас я выполню Вам внутривенную инъекцию назначенного препарата.', 'Вам назначена внутривенная инъекция. Я объясню ход процедуры и отвечу на Ваши вопросы.', 'Сначала обработаю руки и подготовлю инструменты.', 'Не волнуйтесь, это быстро.']
-            : ['Были ли у Вас аллергические реакции на лекарства?', 'Есть ли у Вас аллергия на назначенный препарат?', 'Были ли у Вас аллергические реакции в анамнезе и на этот препарат?', 'Как Вы себя чувствуете?', 'Назовите Ваши ФИО и возраст.'];
-    const ivHintText = ivCurrentCriterion === 0 ? 'Поздоровайтесь, представьтесь и обозначьте свою роль.' : ivCurrentCriterion === 1 ? 'Попросите пациента назвать ФИО и возраст. Затем сверьте сведения с листом назначений.' : ivCurrentCriterion === 2 ? 'Пригласите пациента присесть в процедурное кресло.' : ivCurrentCriterion === 3 ? 'Обратитесь к Николаю Николаевичу по имени и отчеству и уточните самочувствие.' : ivCurrentCriterion === 4 ? 'Сообщите, что предстоит внутривенная инъекция назначенного препарата.' : ivCurrentCriterion === 5 ? 'Уточните аллергические реакции в анамнезе и отдельно на назначенное лекарственное средство.' : ivCurrentCriterion === 6 ? 'Повторно откройте документы и проверьте наличие подписанного информированного добровольного согласия.' : 'Выполните гигиеническую обработку рук.';
+            ? ['Николай Николаевич, как Вы себя чувствуете?', 'Есть ли сейчас жалобы на самочувствие?', 'Назовите Ваши ФИО и возраст.']
+            : ivCurrentCriterion === 5
+              ? ['Сейчас я выполню Вам внутривенную инъекцию назначенного препарата.', 'Вам назначена внутривенная инъекция. Я объясню ход процедуры и отвечу на Ваши вопросы.', 'Сначала обработаю руки и подготовлю инструменты.']
+              : ['Были ли у Вас аллергические реакции на лекарства?', 'Есть ли у Вас аллергия на назначенный препарат?', 'Были ли у Вас аллергические реакции в анамнезе и на этот препарат?'];
+    const ivHintText = ivCurrentCriterion === 0 ? 'Поздоровайтесь с пациентом.' : ivCurrentCriterion === 1 ? 'Представьтесь и обозначьте свою роль.' : ivCurrentCriterion === 2 ? 'Уточните фамилию, имя, отчество и возраст пациента, затем сверьте их с медицинской документацией.' : ivCurrentCriterion === 3 ? 'Пригласите пациента присесть в процедурное кресло.' : ivCurrentCriterion === 4 ? 'Обратитесь к Николаю Николаевичу по имени и отчеству и уточните самочувствие.' : ivCurrentCriterion === 5 ? 'Сообщите, что предстоит внутривенная инъекция назначенного препарата.' : ivCurrentCriterion === 6 ? 'Уточните аллергические реакции в анамнезе и отдельно на назначенное лекарственное средство.' : ivCurrentCriterion === 7 ? 'Откройте документы и проверьте наличие подписанного информированного добровольного согласия.' : 'Выполните гигиеническую обработку рук.';
     return (
       <div className="min-h-screen bg-gray-900 p-4 md:p-7 text-gray-100">
         <div className="mx-auto max-w-6xl">
@@ -1748,7 +1753,7 @@ export default function Home() {
                     setIvPatientSeated(false);
       setIvPatientSleeveRaised(false);
                     setIvPatientBubble('');
-                    setIvCurrentCriterion(2);
+                    setIvCurrentCriterion(3);
                   }} className="rounded-xl bg-sky-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-sky-900">Данные совпадают — подтвердить</button></div>
                 </div>
               </div>
