@@ -594,6 +594,7 @@ export default function Home() {
   const [ivArmElbowPadModalOpen, setIvArmElbowPadModalOpen] = useState(false);
   const [ivArmPulseChecked, setIvArmPulseChecked] = useState(false);
   const [ivArmPulseRechecked, setIvArmPulseRechecked] = useState(false);
+  const [ivArmSwabsPrepared, setIvArmSwabsPrepared] = useState(false);
   const [ivArmPulseModalOpen, setIvArmPulseModalOpen] = useState(false);
   const [ivArmFirstSkinPrep, setIvArmFirstSkinPrep] = useState(false);
   const [ivArmSecondSkinPrep, setIvArmSecondSkinPrep] = useState(false);
@@ -714,6 +715,7 @@ export default function Home() {
     setIvArmTourniquetPosition('');
     setIvArmGauzePlaced(false);
     setIvArmPulseChecked(false);
+    setIvArmSwabsPrepared(false);
     setIvArmFirstSkinPrep(false);
     setIvArmSecondSkinPrep(false);
     setIvArmPunctureSiteSelected(false);
@@ -2114,6 +2116,8 @@ export default function Home() {
         ]
       : !ivArmPulseRechecked
       ? [{ id: 'pulse-second', label: 'Повторно пропальпировать пульс на лучевой артерии', x: 54, y: 67, w: 25, h: 18 }]
+      : !ivArmSwabsPrepared
+      ? [{ id: 'prepare-swabs', label: 'Обработать ватные шарики кожным антисептиком', x: 66, y: 68, w: 18, h: 15 }]
       : [
       { id: 'skin', label: ivArmSecondSkinPrep ? 'Кожа обработана ×2' : ivArmFirstSkinPrep ? 'Повторить обработку' : 'Обработать кожу', x: 52, y: 61, w: 12, h: 9, done: ivArmSecondSkinPrep },
       ...(ivArmSecondSkinPrep ? [{ id: 'puncture', label: ivArmSecondBloodReturn ? 'Положение иглы подтверждено' : ivArmFirstBloodReturn ? 'Повторно проверить вену' : ivArmPunctureSiteSelected ? 'Подтвердить появление крови' : 'Выбрать место пункции', x: 53, y: 58, w: 10, h: 8, done: ivArmSecondBloodReturn }] : []),
@@ -2153,6 +2157,11 @@ export default function Home() {
       if (['upper','middle','lower'].includes(id) && ivArmGauzePlaced) {
         setIvArmTourniquetPosition(id);
         setIvArmFeedback(id === 'middle' ? 'Жгут наложен на среднюю треть плеча.' : 'Неверное положение. По критерию требуется средняя треть плеча. Выберите правильную зону.');
+        return;
+      }
+      if (id === 'prepare-swabs' && ivArmPulseRechecked && !ivArmSwabsPrepared) {
+        setIvArmSwabsPrepared(true);
+        setIvArmFeedback('Ватные шарики смочены кожным антисептиком. Теперь дважды обработайте место инъекции.');
         return;
       }
       if (id === 'skin' && ivArmPulseRechecked) {
