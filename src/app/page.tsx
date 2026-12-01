@@ -1558,7 +1558,7 @@ export default function Home() {
     const contactHotspots: IVRoomHotspot[] = [
       { id: 'patient', label: 'Пациент', x: 28, y: 48, w: 24, h: 78 },
       { id: 'documents', label: 'Лист документов', x: 10, y: 80, w: 18, h: 23 },
-      { id: 'sink', label: 'Раковина и дозатор', x: 59, y: 36, w: 20, h: 24 },
+      { id: 'sink', label: 'Кожный антисептик на медицинском столике', x: 68, y: 58, w: 10, h: 20 },
     ];
     const handleContactClick = (id: string) => {
       if ([0, 1, 2, 4, 5, 6].includes(ivCurrentCriterion) && id === 'patient') {
