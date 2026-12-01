@@ -578,6 +578,8 @@ export default function Home() {
   const [ivEquipmentCheckResult, setIvEquipmentCheckResult] = useState<'correct' | 'incorrect' | null>(null);
   const [ivMaterialChecks, setIvMaterialChecks] = useState<number[]>([]);
   const [ivAmpouleInfoChecks, setIvAmpouleInfoChecks] = useState<number[]>([]);
+  const [ivAmpouleQualityChecks, setIvAmpouleQualityChecks] = useState<number[]>([]);
+  const [ivAmpouleQualityModalOpen, setIvAmpouleQualityModalOpen] = useState(false);
   const [ivPrescriptionOpen, setIvPrescriptionOpen] = useState(false);
   const [ivConsentOpen, setIvConsentOpen] = useState(false);
   const [ivHandHygienePhase, setIvHandHygienePhase] = useState<'before' | 'after' | null>(null);
@@ -1875,8 +1877,8 @@ export default function Home() {
         if (!ivPrepAmpouleChecked) {
           setIvPrepFeedback('Сначала завершите сверку названия, дозировки и объёма на ампуле с медицинской документацией.');
         } else if (!ivPrepAmpouleOpened) {
-          setIvPrepAmpouleOpened(true);
-          setIvPrepFeedback('Ампула вскрыта в симуляции. Теперь выберите шприц и наберите назначенный объём.');
+          setIvAmpouleQualityModalOpen(true);
+          setIvPrepFeedback('');
         } else {
           setIvPrepFeedback('Ампула уже вскрыта. Продолжите работу со шприцем.');
         }
@@ -1892,6 +1894,26 @@ export default function Home() {
             </div>
           </div>
           <IVRoomScene phase="Проверка и подготовка оснащения" imageSrc={ivPatientSeated ? "/iv-arm-sleeve.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле в процедурном кабинете" : "Процедурный кабинет с пациентом"} hotspots={prepHotspots} onHotspotClick={handlePrepRoomClick} overlay={ivPrepActiveObject === 'syringe' && ivPrepAmpouleOpened ? <div className="rounded-xl border border-sky-200 bg-white/95 p-3 shadow-xl backdrop-blur"><p className="text-sm font-bold text-slate-900">Объём шприца</p><div className="mt-2 flex flex-wrap gap-2">{['1 мл','2 мл','5 мл'].map(volume => <button key={volume} type="button" onClick={() => { setIvPrepSelectedVolume(volume); setIvPrepSyringeFilled(false); setIvPrepFeedback(''); }} className={`rounded-lg border px-4 py-2 text-sm font-bold ${ivPrepSelectedVolume===volume?'border-sky-600 bg-sky-100 text-sky-900':'border-slate-200 bg-white text-slate-700'}`}>{volume}</button>)}</div><button type="button" disabled={!ivPrepSelectedVolume} onClick={() => { if(ivPrepSelectedVolume===correctVolume){setIvPrepSyringeFilled(true);setIvPrepFeedback('Препарат набран в назначенном объёме.');}else{setIvPrepSyringeFilled(false);setIvPrepFeedback('Объём не соответствует листу назначения. Проверьте назначение.');}}} className="mt-2 rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">Набрать препарат</button></div> : null} />
+          {stage === 'iv_prep' && ivAmpouleQualityModalOpen && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Проверка ампулы с лекарственным средством">
+              <div className="w-full max-w-xl rounded-2xl border border-sky-200 bg-white p-5 shadow-2xl">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-700">Станция 3 · проверка лекарственного средства</p>
+                <h2 className="mt-1 text-xl font-bold text-slate-900">Проверка ампулы</h2>
+                <p className="mt-2 text-sm text-slate-600">Нажмите на каждый пункт после выполнения соответствующей проверки.</p>
+                <div className="mt-4 space-y-2">
+                  {["Проверить целостность ампулы с ЛС","Проверить срок годности ЛС","Проверить однородность ЛС"].map((item,index)=>(
+                    <button key={index} type="button" aria-pressed={ivAmpouleQualityChecks.includes(index)} onClick={()=>setIvAmpouleQualityChecks(prev=>prev.includes(index)?prev:[...prev,index])} className={`flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium ${ivAmpouleQualityChecks.includes(index)?'border-emerald-300 bg-emerald-50 text-emerald-900':'border-slate-200 bg-white text-slate-700 hover:border-sky-400'}`}>
+                      <span className="font-bold">{ivAmpouleQualityChecks.includes(index)?'✓':'○'}</span>{item}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs font-semibold text-slate-600">Проверено: {ivAmpouleQualityChecks.length} из 3</p>
+                <button type="button" disabled={ivAmpouleQualityChecks.length!==3} onClick={()=>{setIvAmpouleQualityModalOpen(false);setIvPrepAmpouleOpened(true);setIvPrepFeedback('Целостность ампулы, срок годности и однородность лекарственного средства проверены. Ампула вскрыта в симуляции.');}} className="mt-4 w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Завершить проверку ампулы</button>
+                <button type="button" onClick={()=>setIvAmpouleQualityModalOpen(false)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">Вернуться в процедурный кабинет</button>
+              </div>
+            </div>
+          )}
+
           {stage === 'iv_prep' && ivEquipmentModalOpen && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-label="Проверка оснащения процедурного стола">
               <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-2xl">
