@@ -707,6 +707,7 @@ export default function Home() {
   
   const [mistakes, setMistakes] = useState<string[]>([]);
   const [patientResponse, setPatientResponse] = useState<string | null>(null);
+  const [studentNarration, setStudentNarration] = useState<string | null>(null);
   const [akkredikHint, setAkkredikHint] = useState<string | null>(null);
 
   const [isArrest, setIsArrest] = useState(false);
@@ -1075,10 +1076,42 @@ export default function Home() {
     }
   };
 
+  const getStudentNarration = (id: string) => {
+    const phrases: Record<string, string> = {
+      danger: 'Я убедился, что место происшествия безопасно.',
+      choking: 'Я оценил, может ли пострадавший говорить и эффективно откашливаться.',
+      back_blows: 'Я выполнил пять ударов между лопатками и оценил результат.',
+      heimlich: 'Я выполнил пять абдоминальных толчков и оценил результат.',
+      consciousness: 'Я проверил сознание пострадавшего.',
+      airway: 'Я обеспечил проходимость дыхательных путей.',
+      breathing: 'Я оценил наличие и характер дыхания.',
+      call: 'Я вызвал бригаду скорой медицинской помощи и сообщил диспетчеру необходимые сведения.',
+      compressions: 'Я выполнил цикл компрессий грудной клетки с контролем частоты и глубины.',
+      compressions_repeat: 'Я возобновил компрессии грудной клетки после предусмотренного этапа.',
+      breaths: 'Я выполнил искусственные вдохи с контролем подъёма грудной клетки.',
+      aed: 'Я выполнил предусмотренные действия с автоматическим наружным дефибриллятором.',
+      pulse: 'Я оценил пульс.',
+      reassess_pulse: 'Я повторно оценил пульс.',
+      reassess_consciousness: 'Я повторно оценил сознание пострадавшего.',
+      reassess_breathing: 'Я повторно оценил дыхание пострадавшего.',
+      recovery: 'Я придал пострадавшему устойчивое боковое положение.',
+      ecg: 'Я выполнил регистрацию электрокардиограммы.',
+      ecg_interpret: 'Я оценил и интерпретировал электрокардиограмму.',
+      oxygen: 'Я обеспечил подачу кислорода.',
+      medication: 'Я подготовил и выполнил введение назначенного лекарственного препарата.'
+    };
+    if (phrases[id]) return phrases[id];
+    const label = currentChecklist.find((item: any) => item.id === id)?.text || id.replaceAll('_', ' ');
+    return 'Я выполнил действие: ' + label.charAt(0).toLowerCase() + label.slice(1) + '.';
+  };
+
   const toggleAction = (id: string) => {
     if (!actionsRef.current[id]) {
       actionsRef.current = { ...actionsRef.current, [id]: true };
       setActions((prev) => ({ ...prev, [id]: true }));
+      const spokenLine = getStudentNarration(id);
+      setStudentNarration(spokenLine);
+      playAudio(spokenLine);
       // В BLS в последовательность попадают только обязательные этапы сценария.
       // Дополнительные действия, например оценка пульса, не должны нарушать порядок.
       if (!isBlsScenario || currentOrder.includes(id)) {
@@ -2906,26 +2939,37 @@ export default function Home() {
         <button onClick={finishScenario} className="bg-red-600 hover:bg-red-700 text-white px-4 py-1 rounded transition text-sm font-semibold">Завершить</button>
       </div>
 
-      <div className="absolute bottom-20 left-4 z-40 flex items-end">
-        <img src="/helper.png" alt="Аккредик" className="w-24 h-24 drop-shadow-2xl" />
+      <div className="absolute bottom-20 left-4 z-40 flex items-end pointer-events-none">
+        <img src="/helper.png" alt="Аккредик — студент" className="w-24 h-24 drop-shadow-2xl" />
         <div className="ml-2 mb-4 flex flex-col gap-2 items-start max-w-sm">
+          {studentNarration && (
+            <div className="pointer-events-auto bg-sky-50 text-sky-950 p-4 rounded-2xl shadow-xl border-2 border-sky-400 w-full relative">
+              <p className="font-bold text-xs text-sky-700 mb-1">Аккредик · действие студента</p>
+              <p className="text-sm font-medium pr-4">{studentNarration}</p>
+              <button onClick={() => setStudentNarration(null)} className="absolute top-1 right-2 text-sky-500 hover:text-sky-800 text-xs" aria-label="Скрыть текст">✕</button>
+            </div>
+          )}
           {patientResponse && (
-            <div className="bg-teal-50 text-teal-900 p-4 rounded-2xl shadow-xl border-2 border-teal-500 w-full relative">
+            <div className="pointer-events-auto bg-teal-50 text-teal-900 p-4 rounded-2xl shadow-xl border-2 border-teal-500 w-full relative">
               <p className="font-bold text-xs text-teal-600 mb-1">Ответ пациента:</p>
               <p className="text-sm font-medium">{patientResponse}</p>
               <button onClick={() => setPatientResponse(null)} className="absolute top-1 right-2 text-teal-400 hover:text-teal-700 text-xs">✕</button>
             </div>
           )}
-          {runMode === 'training' && akkredikHint && (
-            <div className="bg-amber-50 text-amber-950 p-4 rounded-2xl shadow-xl border-2 border-amber-400 w-full relative">
-              <p className="font-bold text-xs text-amber-700 mb-1">Подсказка Аккредика:</p>
+        </div>
+      </div>
+      {runMode === 'training' && (
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 z-40 flex flex-col items-end gap-3">
+          {akkredikHint && (
+            <div className="pointer-events-auto bg-amber-50 text-amber-950 p-4 rounded-2xl shadow-xl border-2 border-amber-400 w-72 max-w-[80vw] relative">
+              <p className="font-bold text-xs text-amber-700 mb-1">Подсказка</p>
               <p className="text-sm font-medium pr-4">{akkredikHint}</p>
               <button onClick={() => setAkkredikHint(null)} className="absolute top-1 right-2 text-amber-600 hover:text-amber-900 text-xs" aria-label="Закрыть подсказку">✕</button>
             </div>
           )}
-          {runMode === 'training' && <button onClick={showAkkredikHint} className="pointer-events-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl shadow-lg border border-blue-400 transition">Подсказка</button>}
+          <button onClick={showAkkredikHint} className="pointer-events-auto bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-3 rounded-xl shadow-lg border border-blue-400 transition">Подсказка</button>
         </div>
-      </div>
+      )}
 
       {/* МОДАЛКА ЭКГ */}
       {ecgModalOpen && currentEcg && (
