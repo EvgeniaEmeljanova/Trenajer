@@ -201,40 +201,33 @@ const APK_MESSAGES: Record<string, string> = {
 
 const SMP_SCRIPT = [{ dispatcher: 'Скорая помощь. Слушаю!' }];
 
-type SmpOption = { id: string; text: string; correct: boolean };
-
-const getTrainingSmpOptions = (scenario: ScenarioType): SmpOption[] => {
-  // Конкретные учебные реплики. Адрес условный; для каждого сценария состояние и помощь свои.
-  const patientInfo: Record<ScenarioType, { age: string; condition: string; help: string }> = {
-    OKS1: { age: 'Мужчина, 45 лет.', condition: 'В сознании, сильная боль за грудиной.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    OKS2: { age: 'Мужчина, 50 лет.', condition: 'В сознании, выраженная одышка и цианоз.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    ANAPHYLAXIS: { age: 'Мужчина, 30 лет.', condition: 'После укуса пчелы резко ухудшилось состояние, выраженная слабость.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    ZHKK: { age: 'Мужчина, 55 лет.', condition: 'В тяжёлом состоянии, рвота содержимым типа кофейной гущи.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    BOS: { age: 'Мужчина, 25 лет.', condition: 'В сознании, выраженное затруднение дыхания.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    TELA: { age: 'Мужчина, 60 лет.', condition: 'Внезапная боль в грудной клетке, выраженная одышка.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    PNEUMOTHORAX: { age: 'Мужчина, 40 лет.', condition: 'После травмы грудной клетки возникли боль и одышка.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    HYPOGLYCEMIA: { age: 'Мужчина, 50 лет.', condition: 'Сознание спутанное, кожа влажная.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    HYPERGLYCEMIA: { age: 'Мужчина, 35 лет.', condition: 'Выраженная слабость и сухость во рту.', help: 'Начинаю оказывать экстренную медицинскую помощь.' },
-    BLS: { age: 'Мужчина, 45 лет.', condition: 'Без сознания, нормального дыхания нет.', help: 'Начинаю сердечно-лёгочную реанимацию (СЛР).' },
-    BLS1: { age: 'Мужчина, 45 лет.', condition: 'В сознании, подавился пищей, не может эффективно откашляться.', help: 'Начинаю помощь при тяжёлой обструкции дыхательных путей: 5 ударов между лопатками.' },
-    BLS2: { age: 'Мужчина, 45 лет.', condition: 'В сознании, подавился пищей, не может эффективно откашляться.', help: 'Начинаю помощь при тяжёлой обструкции дыхательных путей: 5 ударов между лопатками.' },
-    BLS3: { age: 'Мужчина, 45 лет.', condition: 'Без сознания, нормального дыхания нет.', help: 'Начинаю сердечно-лёгочную реанимацию (СЛР).' },
-    BLS4: { age: 'Мужчина, 45 лет.', condition: 'Без сознания, нормального дыхания нет.', help: 'Начинаю сердечно-лёгочную реанимацию (СЛР).' }
+type SmpTrainingStep = { id: string; title: string; prompt: string; correct: string; wrong: string[] };
+const getTrainingSmpSteps = (scenario: ScenarioType): SmpTrainingStep[] => {
+  const p: Record<ScenarioType,{age:string;condition:string;help:string}> = {
+    OKS1:{age:'45 лет',condition:'Мужчина в сознании, сильная боль за грудиной.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    OKS2:{age:'50 лет',condition:'Мужчина в сознании, выраженная одышка и цианоз.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    ANAPHYLAXIS:{age:'30 лет',condition:'После укуса пчелы резко ухудшилось состояние, выраженная слабость.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    ZHKK:{age:'55 лет',condition:'Мужчина в тяжёлом состоянии, рвота содержимым типа кофейной гущи.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    BOS:{age:'25 лет',condition:'Мужчина в сознании, выраженное затруднение дыхания.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    TELA:{age:'60 лет',condition:'Мужчина: внезапная боль в грудной клетке, выраженная одышка.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    PNEUMOTHORAX:{age:'40 лет',condition:'После травмы грудной клетки возникли боль и одышка.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    HYPOGLYCEMIA:{age:'50 лет',condition:'Мужчина: сознание спутанное, кожа влажная.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    HYPERGLYCEMIA:{age:'35 лет',condition:'Мужчина: выраженная слабость и сухость во рту.',help:'Начинаю оказывать экстренную медицинскую помощь.'},
+    BLS:{age:'45 лет',condition:'Мужчина без сознания, нормального дыхания нет.',help:'Начинаю сердечно-лёгочную реанимацию (СЛР).'},
+    BLS1:{age:'45 лет',condition:'Мужчина в сознании, подавился пищей, не может эффективно откашляться.',help:'Начинаю помощь при тяжёлой обструкции дыхательных путей: 5 ударов между лопатками.'},
+    BLS2:{age:'45 лет',condition:'Мужчина в сознании, подавился пищей, не может эффективно откашляться.',help:'Начинаю помощь при тяжёлой обструкции дыхательных путей: 5 ударов между лопатками.'},
+    BLS3:{age:'45 лет',condition:'Мужчина без сознания, нормального дыхания нет.',help:'Начинаю сердечно-лёгочную реанимацию (СЛР).'},
+    BLS4:{age:'45 лет',condition:'Мужчина без сознания, нормального дыхания нет.',help:'Начинаю сердечно-лёгочную реанимацию (СЛР).'}
   };
-  const info = patientInfo[scenario];
+  const x=p[scenario];
   return [
-    { id: 'victims', text: 'У нас один пострадавший.', correct: true },
-    { id: 'address', text: 'Адрес: улица Ленина, дом 5.', correct: true },
-    { id: 'sex', text: 'Пострадавший — мужчина.', correct: true },
-    { id: 'age', text: info.age.replace(/^Мужчина,\\s*/i, '').replace(/^Женщина,\\s*/i, ''), correct: true },
-    { id: 'condition', text: info.condition, correct: true },
-    { id: 'help', text: info.help, correct: true },
-    { id: 'wrongPulse', text: 'Пульса нет.', correct: false },
-    { id: 'wrongAge', text: 'Он не разговаривает, возраст я не знаю.', correct: false },
-    { id: 'wrongPlace', text: 'Мы где-то в институте, адрес и этаж не помню.', correct: false },
-    { id: 'wrongVictims', text: 'Пострадавших трое.', correct: false },
-    { id: 'wrongAddress', text: 'С ним что-то случилось. Что мне делать?', correct: false },
-    { id: 'wrongHelp', text: 'Я Вас жду, не трогаю пострадавшего, чтобы не навредить.', correct: false }
+    {id:'call_fact',title:'Факт вызова бригады',prompt:'Что нужно сообщить диспетчеру в начале вызова?',correct:'Прошу направить бригаду скорой медицинской помощи.',wrong:['Я просто уточняю порядок действий.','Пока не направляйте бригаду.']},
+    {id:'address',title:'Место происшествия',prompt:'Какое место происшествия нужно назвать?',correct:'Адрес: улица Ленина, дом 5.',wrong:['Адрес точно не помню.','Мы где-то в здании, найдите нас.']},
+    {id:'victims',title:'Количество пострадавших',prompt:'Сколько пострадавших на месте?',correct:'Один пострадавший.',wrong:['Два пострадавших.','Количество пока не уточнено.']},
+    {id:'sex',title:'Пол пострадавшего',prompt:'Какой пол у пострадавшего?',correct:'Мужчина.',wrong:['Женщина.','Пол определить не удалось.']},
+    {id:'age',title:'Примерный возраст',prompt:'Какой примерный возраст пострадавшего?',correct:x.age,wrong:['Ребёнок, примерно 5 лет.','Пожилой человек, примерно 80 лет.']},
+    {id:'condition',title:'Состояние пострадавшего',prompt:'Как кратко описать состояние пострадавшего?',correct:x.condition,wrong:['Состояние удовлетворительное, жалоб нет.','Не знаю, что с ним произошло.']},
+    {id:'help',title:'Объём оказываемой помощи',prompt:'Какую помощь оказывают пострадавшему?',correct:x.help,wrong:['Помощь пока не оказываю.','Ожидаю прибытия бригады, ничего не предпринимаю.']}
   ];
 };
 
@@ -763,7 +756,8 @@ export default function Home() {
   const [phoneModal, setPhoneModal] = useState(false);
   const [chatHistory, setChatHistory] = useState<{sender: 'dispatcher' | 'doctor', text: string}[]>([]);
   const [smpInput, setSmpInput] = useState('');
-  const [selectedSmpOptions, setSelectedSmpOptions] = useState<string[]>([]);
+  const [smpTrainingStep, setSmpTrainingStep] = useState(0);
+  const [smpTrainingAttempt, setSmpTrainingAttempt] = useState(0);
   const [smpFeedback, setSmpFeedback] = useState('');
   const [callSuccess, setCallSuccess] = useState(false);
 
@@ -1322,7 +1316,8 @@ export default function Home() {
     if (id === 'call') {
       setPhoneModal(true);
       setSmpInput('');
-      setSelectedSmpOptions([]);
+      setSmpTrainingStep(0);
+      setSmpTrainingAttempt(0);
       setSmpFeedback('');
       setCallSuccess(false);
       setChatHistory([{ sender: 'dispatcher', text: SMP_SCRIPT[0].dispatcher }]);
@@ -1425,46 +1420,36 @@ export default function Home() {
     if (aedState === 'no_shock') completeAedUse();
   };
 
-  const handleTrainingSmpSubmit = () => {
+  const handleTrainingSmpAnswer = (answer: string) => {
     if (callSuccess) return;
-    const options = getTrainingSmpOptions(scenario);
-    const selected = options.filter(option => selectedSmpOptions.includes(option.id));
-    const wrong = selected.filter(option => !option.correct);
-    const missing = options.filter(option => option.correct && !selectedSmpOptions.includes(option.id));
-
-    setChatHistory(prev => [
-      ...prev,
-      { sender: 'doctor', text: selected.map(option => option.text).join(' ') || 'Передаю сведения о пострадавшем.' }
-    ]);
-
-    if (wrong.length > 0 || missing.length > 0) {
-      const prompts: Record<string, string> = {
-        address: 'Назовите адрес или место происшествия.',
-        victims: 'Сколько пострадавших?',
-        ageSex: 'Уточните пол и возраст или возрастную категорию пострадавшего.',
-        condition: 'В каком состоянии находится пострадавший?',
-        help: 'Какую помощь Вы оказываете или готовы начать?'
-      };
-      const prompt = missing.length > 0
-        ? prompts[missing[0].id]
-        : 'Проверьте передаваемые сведения и выберите подходящие варианты.';
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      setSmpFeedback(wrong.length > 0
-        ? 'Есть неверный вариант. Снимите отметку с него и выберите правильные сведения.'
-        : 'Не все необходимые сведения переданы. Дополните выбор.');
-      playAudio(prompt);
+    const steps = getTrainingSmpSteps(scenario);
+    const current = steps[smpTrainingStep];
+    if (!current) return;
+    if (answer !== current.correct) {
+      setSmpFeedback('Не совсем верно. Попробуйте ещё раз: ' + current.prompt);
       return;
     }
-
-    const confirmation = 'Вызов принят!';
+    setChatHistory(prev => [...prev, { sender: 'doctor', text: answer }]);
+    setSmpFeedback('Верно!');
+    if (smpTrainingStep < steps.length - 1) {
+      setSmpTrainingStep(value => value + 1);
+      playAudio('Верно. ' + steps[smpTrainingStep + 1].prompt);
+      return;
+    }
+    if (smpTrainingAttempt === 0) {
+      setSmpTrainingAttempt(1);
+      setSmpTrainingStep(0);
+      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: 'Хорошо. Теперь повторите весь вызов самостоятельно, без памятки.' }]);
+      setSmpFeedback('Первый круг пройден! Теперь повторите все 7 сведений без памятки.');
+      playAudio('Хорошо. Теперь повторите весь вызов самостоятельно, без памятки.');
+      return;
+    }
+    const confirmation = 'Вызов принят! Все необходимые сведения переданы.';
     setChatHistory(prev => [...prev, { sender: 'dispatcher', text: confirmation }]);
-    setSmpFeedback('Верно! Все необходимые сведения переданы.');
+    setSmpFeedback('Отлично! Вы самостоятельно передали все 7 обязательных сведений.');
     setCallSuccess(true);
     playAudio(confirmation);
-    setTimeout(() => {
-      setPhoneModal(false);
-      toggleAction('call');
-    }, 2500);
+    setTimeout(() => { setPhoneModal(false); toggleAction('call'); }, 2500);
   };
 
   const handleSmpMessage = () => {
@@ -3126,25 +3111,28 @@ export default function Home() {
               ))}
               {runMode === 'training' && !callSuccess ? (
                 <div className="rounded-xl border border-gray-600 bg-gray-900/70 p-3 space-y-3">
-                  <p className="text-sm font-semibold text-white">Диспетчер: «Скорая помощь. Слушаю!» Выберите правильные ответы:</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-white">Обучение вызову СМП</p>
+                    <span className="text-xs text-sky-300">Попытка {smpTrainingAttempt + 1} из 2</span>
+                  </div>
+                  {smpTrainingAttempt === 0 && (
+                    <div className="rounded-lg bg-slate-800 p-3">
+                      <p className="mb-2 text-xs font-semibold text-sky-200">Памятка: сообщите диспетчеру 7 сведений</p>
+                      <ol className="list-decimal space-y-1 pl-5 text-xs text-gray-300">
+                        {getTrainingSmpSteps(scenario).map(step => <li key={step.id}>{step.title}</li>)}
+                      </ol>
+                    </div>
+                  )}
+                  <div className="rounded-lg border border-sky-700 bg-slate-800 p-3">
+                    <p className="text-xs text-sky-300">Пункт {smpTrainingStep + 1} из 7</p>
+                    <p className="mt-1 text-sm font-semibold text-white">{getTrainingSmpSteps(scenario)[smpTrainingStep]?.prompt}</p>
+                  </div>
                   <div className="space-y-2">
-                    {getTrainingSmpOptions(scenario).map(option => (
-                      <label key={option.id} className="flex items-start gap-3 rounded-lg bg-gray-700/70 p-3 text-sm text-gray-100 cursor-pointer hover:bg-gray-700">
-                        <input
-                          type="checkbox"
-                          checked={selectedSmpOptions.includes(option.id)}
-                          onChange={(event) => {
-                            setSelectedSmpOptions(prev => event.target.checked ? [...prev, option.id] : prev.filter(id => id !== option.id));
-                            setSmpFeedback('');
-                          }}
-                          className="mt-0.5 h-4 w-4 accent-blue-500"
-                        />
-                        <span>{option.text}</span>
-                      </label>
+                    {[getTrainingSmpSteps(scenario)[smpTrainingStep]?.correct, ...(getTrainingSmpSteps(scenario)[smpTrainingStep]?.wrong || [])].map((answer, index) => (
+                      <button key={index} type="button" onClick={() => handleTrainingSmpAnswer(answer)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{answer}</button>
                     ))}
                   </div>
-                  {smpFeedback && <p className="text-sm text-amber-300">{smpFeedback}</p>}
-                  <button onClick={handleTrainingSmpSubmit} disabled={selectedSmpOptions.length === 0} className="w-full rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">Передать диспетчеру</button>
+                  {smpFeedback && <p aria-live="polite" className="text-sm text-amber-300">{smpFeedback}</p>}
                 </div>
               ) : runMode !== 'training' && !callSuccess ? (
                 <div className="flex gap-2">
