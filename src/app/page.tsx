@@ -3321,9 +3321,10 @@ export default function Home() {
         <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/85 p-3">
           <div className="max-h-[96vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-3 text-gray-800 shadow-2xl sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-lg font-bold">Положите ладонь на лоб пострадавшего</h3>
+              <h3 className="text-lg font-bold">{airwayActionId === 'breaths' ? 'Выполните два вдоха' : 'Положите ладонь на лоб пострадавшего'}</h3>
               <button type="button" onClick={() => { setForeheadHandOpen(false); setForeheadHandDragging(false); setForeheadHandPlaced(false); setChinHandDragging(false); setChinHandPlaced(false); setAirwayActionId(null); }} className="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100">Закрыть</button>
             </div>
+            {airwayActionId !== 'breaths' && (
             <div
               ref={foreheadSceneRef}
               className="relative mx-auto w-fit max-w-full touch-none overflow-visible rounded-xl bg-slate-100"
@@ -3393,8 +3394,9 @@ export default function Home() {
                 />
               )}
             </div>
-            <p className="mt-3 text-center text-sm text-gray-600">{!foreheadHandPlaced ? "Перетащите первую руку на область лба пациента." : !chinHandPlaced ? "Теперь перетащите вторую руку под подбородок." : airwayActionId === 'breaths' ? "Дыхательные пути открыты. Выполните два отдельных вдоха, каждый до видимого подъёма грудной клетки." : "Дыхательные пути открыты. Можно продолжать оценку дыхания."}</p>
-            {airwayActionId === 'breaths' && foreheadHandPlaced && chinHandPlaced && (
+            )}
+            {airwayActionId !== 'breaths' && <p className="mt-3 text-center text-sm text-gray-600">Дыхательные пути открыты. Можно продолжать оценку дыхания.</p>}
+            {airwayActionId === 'breaths' && (
               <div className="mt-3 flex flex-col gap-2">
                 <p className="text-center text-sm font-semibold text-slate-700">Вдохов выполнено: {blsBreathCount} / 2</p>
                 <button type="button" disabled={blsBreathCount >= 2} onClick={() => {
