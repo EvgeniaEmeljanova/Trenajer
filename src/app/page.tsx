@@ -3539,7 +3539,7 @@ export default function Home() {
             onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); handleCprClick(); } }}
             className="cursor-pointer select-none touch-manipulation active:scale-95 transition-transform flex flex-col items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-2xl"
           >
-            <img loading="lazy" src="/cpr-scene.webp" alt="СЛР: медицинский работник выполняет компрессии, находясь сбоку слева от пациента" className="w-[min(94vw,900px)] h-auto max-h-[62vh] object-contain rounded-xl drop-shadow-[0_12px_18px_rgba(0,0,0,0.35)]" draggable={false} />
+            <img loading="eager" fetchPriority="high" src="/cpr-scene.webp" alt="СЛР: медицинский работник выполняет компрессии, находясь сбоку слева от пациента" className="w-[min(94vw,900px)] h-auto max-h-[62vh] object-contain rounded-xl drop-shadow-[0_12px_18px_rgba(0,0,0,0.35)]" draggable={false} />
           </div>
           {runMode === 'training' && <p className="mt-5 text-white text-xl font-semibold">Компрессий выполнено: {cprCount} / 30</p>}
           {runMode === 'training' && cprFeedback && <p aria-live="polite" className="mt-3 rounded-xl bg-slate-800 px-5 py-3 text-center text-lg font-bold text-sky-200">{cprFeedback}</p>}
