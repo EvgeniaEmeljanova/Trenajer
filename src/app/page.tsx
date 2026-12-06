@@ -841,7 +841,7 @@ export default function Home() {
   const [smpTrainingStep, setSmpTrainingStep] = useState(0);
   const [smpTrainingAttempt, setSmpTrainingAttempt] = useState(0);
   const [smpFeedback, setSmpFeedback] = useState('');
-  const [smpOptions, setSmpOptions] = useState<{ id: string; text: string; covers?: string[] }[]>([]);
+  const [smpOptions, setSmpOptions] = useState<{ id: string; text: string; covers?: string[]; extraError?: boolean }[]>([]);
   const [smpPrompt, setSmpPrompt] = useState('');
   const [smpInitialSent, setSmpInitialSent] = useState(false);
   const [smpFollowUpQueue, setSmpFollowUpQueue] = useState<string[]>([]);
