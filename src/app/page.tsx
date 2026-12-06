@@ -231,6 +231,11 @@ const getTrainingSmpSteps = (scenario: ScenarioType): SmpTrainingStep[] => {
   ];
 };
 
+const shuffleSmpAnswers = (step?: SmpTrainingStep) => {
+  if (!step) return [];
+  return [step.correct, ...step.wrong].sort(() => Math.random() - 0.5);
+};
+
 const MEDICATIONS: Record<ScenarioType, { name: string, correct: boolean }[]> = {
   OKS1: [{ name: 'Ацетилсалициловая кислота', correct: true }, { name: 'Гепарин', correct: true }, { name: 'Морфин', correct: true }, { name: 'Адреналин', correct: false }],
   OKS2: [{ name: 'Ацетилсалициловая кислота', correct: true }, { name: 'Нитроглицерин', correct: true }, { name: 'Фуросемид', correct: true }, { name: 'Сальбутамол', correct: false }],
@@ -762,6 +767,7 @@ export default function Home() {
   const [smpTrainingStep, setSmpTrainingStep] = useState(0);
   const [smpTrainingAttempt, setSmpTrainingAttempt] = useState(0);
   const [smpFeedback, setSmpFeedback] = useState('');
+  const [smpOptions, setSmpOptions] = useState<string[]>([]);
   const [callSuccess, setCallSuccess] = useState(false);
 
   const [medicationModal, setMedicationModal] = useState(false);
@@ -1370,6 +1376,7 @@ export default function Home() {
       setSmpTrainingStep(0);
       setSmpTrainingAttempt(0);
       setSmpFeedback('');
+      setSmpOptions(shuffleSmpAnswers(getTrainingSmpSteps(scenario)[0]));
       setCallSuccess(false);
       setChatHistory([{ sender: 'dispatcher', text: SMP_SCRIPT[0].dispatcher }]);
       playAudio(SMP_SCRIPT[0].dispatcher);
@@ -1477,27 +1484,22 @@ export default function Home() {
     const current = steps[smpTrainingStep];
     if (!current) return;
     if (answer !== current.correct) {
-      setSmpFeedback('Не совсем верно. Попробуйте ещё раз: ' + current.prompt);
+      const error = 'Неверный ответ диспетчеру: ' + current.title;
+      setMistakes(prev => prev.includes(error) ? prev : [...prev, error]);
+      setSmpFeedback('Ответ не принят. Выберите другой вариант.');
       return;
     }
     setChatHistory(prev => [...prev, { sender: 'doctor', text: answer }]);
-    setSmpFeedback('Верно!');
+    setSmpFeedback('');
     if (smpTrainingStep < steps.length - 1) {
-      setSmpTrainingStep(value => value + 1);
-      playAudio('Верно. ' + steps[smpTrainingStep + 1].prompt);
+      const nextStep = smpTrainingStep + 1;
+      setSmpTrainingStep(nextStep);
+      setSmpOptions(shuffleSmpAnswers(steps[nextStep]));
+      playAudio(steps[nextStep].prompt);
       return;
     }
-    if (smpTrainingAttempt === 0) {
-      setSmpTrainingAttempt(1);
-      setSmpTrainingStep(0);
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: 'Хорошо. Теперь повторите весь вызов самостоятельно, без памятки.' }]);
-      setSmpFeedback('Первый круг пройден! Теперь повторите все 7 сведений без памятки.');
-      playAudio('Хорошо. Теперь повторите весь вызов самостоятельно, без памятки.');
-      return;
-    }
-    const confirmation = 'Вызов принят! Все необходимые сведения переданы.';
+    const confirmation = 'Вызов принят. Не прекращайте оказание помощи пострадавшему.';
     setChatHistory(prev => [...prev, { sender: 'dispatcher', text: confirmation }]);
-    setSmpFeedback('Отлично! Вы самостоятельно передали все 7 обязательных сведений.');
     setCallSuccess(true);
     playAudio(confirmation);
     setTimeout(() => { setPhoneModal(false); toggleAction('call'); }, 2500);
@@ -3171,43 +3173,25 @@ export default function Home() {
                   </div>
                 </div>
               ))}
-              {runMode === 'training' && !callSuccess ? (
+              {!callSuccess ? (
                 <div className="rounded-xl border border-gray-600 bg-gray-900/70 p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-white">Обучение вызову СМП</p>
-                    <span className="text-xs text-sky-300">Попытка {smpTrainingAttempt + 1} из 2</span>
+                    <p className="text-sm font-semibold text-white">Разговор с диспетчером</p>
+                    <span className="text-xs text-sky-300">Вопрос {smpTrainingStep + 1} из {getTrainingSmpSteps(scenario).length}</span>
                   </div>
-                  {smpTrainingAttempt === 0 && (
-                    <div className="rounded-lg bg-slate-800 p-3">
-                      <p className="mb-2 text-xs font-semibold text-sky-200">Памятка: сообщите диспетчеру 7 сведений</p>
-                      <ol className="list-decimal space-y-1 pl-5 text-xs text-gray-300">
-                        {getTrainingSmpSteps(scenario).map(step => <li key={step.id}>{step.title}</li>)}
-                      </ol>
-                    </div>
-                  )}
                   <div className="rounded-lg border border-sky-700 bg-slate-800 p-3">
-                    <p className="text-xs text-sky-300">Пункт {smpTrainingStep + 1} из 7</p>
                     <p className="mt-1 text-sm font-semibold text-white">{getTrainingSmpSteps(scenario)[smpTrainingStep]?.prompt}</p>
                   </div>
                   <div className="space-y-2">
-                    {[getTrainingSmpSteps(scenario)[smpTrainingStep]?.correct, ...(getTrainingSmpSteps(scenario)[smpTrainingStep]?.wrong || [])].map((answer, index) => (
-                      <button key={index} type="button" onClick={() => handleTrainingSmpAnswer(answer)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{answer}</button>
+                    {smpOptions.map((answer) => (
+                      <button key={answer} type="button" onClick={() => handleTrainingSmpAnswer(answer)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{answer}</button>
                     ))}
                   </div>
                   {smpFeedback && <p aria-live="polite" className="text-sm text-amber-300">{smpFeedback}</p>}
                 </div>
-              ) : runMode !== 'training' && !callSuccess ? (
-                <div className="flex gap-2">
-                  <input
-                    value={smpInput}
-                    onChange={(event) => setSmpInput(event.target.value)}
-                    onKeyDown={(event) => { if (event.key === 'Enter') handleSmpMessage(); }}
-                    placeholder="Сообщите диспетчеру, что произошло..."
-                    className="min-w-0 flex-1 rounded-lg border border-gray-600 bg-gray-700 px-3 py-3 text-sm text-white placeholder:text-gray-400 focus:border-blue-400 focus:outline-none"
-                  />
-                  <button onClick={handleSmpMessage} disabled={!smpInput.trim()} className="rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">Отправить</button>
-                </div>
               ) : (
+                <button onClick={() => setPhoneModal(false)} className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">Завершить звонок</button>
+              )}
                 <button onClick={() => setPhoneModal(false)} className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">Завершить звонок</button>
               )}
             </div>
