@@ -704,6 +704,8 @@ export default function Home() {
   const [timeLeft, setTimeLeft] = useState(510);
   const [score, setScore] = useState(0);
   const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
+  const [showSafetyAnimation, setShowSafetyAnimation] = useState(false);
+  const safetyAnimationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   const [mistakes, setMistakes] = useState<string[]>([]);
   const [patientResponse, setPatientResponse] = useState<string | null>(null);
@@ -1178,6 +1180,7 @@ export default function Home() {
     return () => {
       if (clothingTimerRef.current) clearInterval(clothingTimerRef.current);
       if (clothingStartTimeoutRef.current) clearTimeout(clothingStartTimeoutRef.current);
+      if (safetyAnimationTimerRef.current) clearTimeout(safetyAnimationTimerRef.current);
     };
   }, []);
 
@@ -1219,6 +1222,21 @@ export default function Home() {
     if (actions[id] && !repeatableBlsAction) return;
     const optionalBlsAssessment = isBlsScenario && ['pulse', 'reassess_pulse'].includes(id);
     if (!optionalBlsAssessment && !checkBlsActionOrder(id)) return;
+
+    if (id === 'danger') {
+      setActiveHotspot(null);
+      setPatientResponse(null);
+      setShowSafetyAnimation(true);
+      if (safetyAnimationTimerRef.current) clearTimeout(safetyAnimationTimerRef.current);
+      safetyAnimationTimerRef.current = setTimeout(() => {
+        setShowSafetyAnimation(false);
+        setPatientResponse('Опасности нет!');
+        if (isBlsScenario && runMode === 'training') playAudio('Опасности нет!');
+        toggleAction('danger');
+        safetyAnimationTimerRef.current = null;
+      }, 4000);
+      return;
+    }
 
     if (APK_MESSAGES[id]) {
       setPatientResponse(APK_MESSAGES[id]);
@@ -3323,6 +3341,16 @@ export default function Home() {
 
       <div className="relative w-full max-w-[1200px] mx-auto">
         <img src="/room.jpg" alt="Комната" className="w-full h-auto object-contain" />
+        {showSafetyAnimation && (
+          <img
+            key="safety-assessment-animation"
+            src="/safety-assessment.gif"
+            alt="Медработник оценивает безопасность и демонстрирует жест"
+            draggable={false}
+            className="pointer-events-none absolute z-20 object-contain"
+            style={{ left: '64%', top: '25%', width: '18%', height: '68%' }}
+          />
+        )}
 
         {HOTSPOTS.map((spot) => (
           <button 
