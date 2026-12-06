@@ -1355,7 +1355,10 @@ export default function Home() {
       safetyAnimationTimerRef.current = setTimeout(() => {
         setShowSafetyAnimation(false);
         setPatientResponse('Опасности нет!');
-        if (isBlsScenario && runMode === 'training') playAudio('Опасности нет!');
+        if (isBlsScenario && runMode === 'training') {
+          const dangerAudio = new Audio('/notdager.mp3');
+          dangerAudio.play().catch(() => {});
+        }
         toggleAction('danger');
         safetyAnimationTimerRef.current = null;
       }, 4000);
