@@ -292,7 +292,7 @@ const MEDICATIONS: Record<ScenarioType, { name: string, correct: boolean }[]> = 
 const ALL_ACTIONS = [
   { id: 'danger', label: 'Убедиться в отсутствии опасности' }, { id: 'hands', label: 'Обработать руки' }, { id: 'choking', label: 'Спросить: «Вы подавились?»' },
   { id: 'back_blows', label: '5 ударов между лопатками' }, { id: 'heimlich', label: '5 надавливаний на живот (Геймлих)' }, { id: 'breathing', label: 'Оценить дыхание (7–10 сек)' }, { id: 'bring_aed', label: 'Позвать на помощь и попросить принести АНД' },
-  { id: 'recovery', label: 'Устойчивое боковое положение' }, { id: 'reassess_consciousness', label: 'Повторно оценить сознание' }, { id: 'reassess_breathing', label: 'Повторно оценить дыхание (10 сек)' }, { id: 'consciousness', label: 'Осторожно встряхнуть за плечи' }, { id: 'consciousness_call', label: 'Громко обратиться: «Вам нужна помощь?»' }, { id: 'gloves', label: 'Надеть перчатки' },
+  { id: 'recovery', label: 'Устойчивое боковое положение' }, { id: 'reassess_consciousness', label: 'Повторно оценить сознание' }, { id: 'reassess_breathing', label: 'Повторно оценить дыхание (10 сек)' }, { id: 'consciousness', label: 'Оценить сознание: осторожно встряхнуть за плечи и громко спросить «Вам нужна помощь?»' }, { id: 'gloves', label: 'Надеть перчатки' },
   { id: 'airway', label: 'Осмотреть полость рта' }, { id: 'spo2', label: 'Пульсоксиметрия' }, { id: 'oxygen', label: 'Кислородотерапия' },
   { id: 'oxygen_wrong', label: 'Кислород (при отсутствии показаний)' }, { id: 'respiratory_rate', label: 'Подсчет ЧДД (10 сек)' }, { id: 'percussion', label: 'Перкуссия легких' },
   { id: 'auscultation', label: 'Аускультация легких' }, { id: 'trachea', label: 'Осмотр трахеи и вен шеи' }, { id: 'pulse', label: 'Пульс на лучевой и сонной артериях' },
@@ -333,8 +333,7 @@ const CHECKLIST_BLS = [
   { id: 'choking', text: 'Спросил: «Вы подавились?»' },
   { id: 'back_blows', text: 'Выполнил 5 ударов между лопатками' },
   { id: 'heimlich', text: 'Выполнил 5 абдоминальных толчков' },
-  { id: 'consciousness', text: 'Осторожно встряхнул пострадавшего за плечи' },
-  { id: 'consciousness_call', text: 'Громко обратился: «Вам нужна помощь?»' },
+  { id: 'consciousness', text: 'Осторожно встряхнул пострадавшего за плечи и громко обратился: «Вам нужна помощь?»' },
   { id: 'chest_expose', text: 'Освободил грудную клетку от одежды' },
   { id: 'airway', text: 'Открыл дыхательные пути: лоб, подбородок, запрокидывание головы' },
   { id: 'breathing', text: 'Оценивал дыхание 7–10 секунд' },
@@ -348,8 +347,7 @@ const CHECKLIST_BLS = [
 const CHECKLIST_BLS_CHOKING = CHECKLIST_BLS;
 const CHECKLIST_BLS_ARREST = [
   { id: 'danger', text: 'Убедился в отсутствии опасности' },
-  { id: 'consciousness', text: 'Осторожно встряхнул пострадавшего за плечи' },
-  { id: 'consciousness_call', text: 'Громко обратился: «Вам нужна помощь?»' },
+  { id: 'consciousness', text: 'Осторожно встряхнул пострадавшего за плечи и громко обратился: «Вам нужна помощь?»' },
   { id: 'chest_expose', text: 'Освободил грудную клетку от одежды' },
   { id: 'airway', text: 'Открыл дыхательные пути: лоб, подбородок, запрокидывание головы' },
   { id: 'breathing', text: 'Оценивал дыхание 7–10 секунд' },
@@ -375,11 +373,11 @@ const SCENARIO_DATA: Record<ScenarioType, { order: string[], checklist: any[] }>
   PNEUMOTHORAX: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'oxygen', 'percussion', 'auscultation', 'trachea', 'pulse', 'bp', 'pleural_puncture', 'medication', 'call'], checklist: CHECKLIST_PNEUMOTHORAX },
   HYPOGLYCEMIA: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'glucose', 'venous', 'medication', 'call'], checklist: CHECKLIST_HYPOGLYCEMIA },
   HYPERGLYCEMIA: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'glucose', 'venous', 'infusion', 'call'], checklist: CHECKLIST_HYPERGLYCEMIA },
-  BLS: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'consciousness_call', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS },
-  BLS1: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'consciousness_call', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
-  BLS2: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'consciousness_call', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
-  BLS3: { order: ['danger', 'consciousness', 'consciousness_call', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
-  BLS4: { order: ['danger', 'consciousness', 'consciousness_call', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
+  BLS: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS },
+  BLS1: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
+  BLS2: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
+  BLS3: { order: ['danger', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
+  BLS4: { order: ['danger', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
 };
 
 const HOTSPOTS = [
@@ -1425,8 +1423,8 @@ export default function Home() {
     }
 
     if (isBlsScenario && id === 'consciousness') {
-      setPatientResponse('Пациент не реагирует.');
-      playExpertAudio('/unresponsive.mp3');
+      setPatientResponse('Вы осторожно встряхнули пострадавшего за плечи и громко спросили: «Вам нужна помощь?» Пациент не реагирует.');
+      playAudio('Вам нужна помощь?');
       toggleAction(id);
       return;
     }
@@ -1513,13 +1511,6 @@ export default function Home() {
     if (isBlsScenario && id === 'bring_aed') {
       setPatientResponse('Вы позвали окружающих на помощь и попросили принести АНД.');
       playAudio('Помогите! Принесите автоматический наружный дефибриллятор!');
-      toggleAction(id);
-      return;
-    }
-    if (isBlsScenario && id === 'consciousness_call') {
-      const phrase = 'Вам нужна помощь? Вы меня слышите?';
-      setPatientResponse(phrase);
-      playAudio(phrase);
       toggleAction(id);
       return;
     }
@@ -3695,7 +3686,7 @@ export default function Home() {
                     if (activeHotspot === 'phone' && action.id !== 'call') return null;
                   } else {
                     const chokingActions = ['choking', 'back_blows', 'heimlich'];
-                    if (activeHotspot === 'patient' && !['danger', 'consciousness', 'consciousness_call', 'airway', 'breathing', 'chest_expose', 'bring_aed', 'pulse', 'compressions', 'compressions_repeat', 'breaths', 'recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', ...((scenario === 'BLS1' || scenario === 'BLS2') ? [...chokingActions] : [])].includes(action.id)) return null;
+                    if (activeHotspot === 'patient' && !['danger', 'consciousness', 'airway', 'breathing', 'chest_expose', 'bring_aed', 'pulse', 'compressions', 'compressions_repeat', 'breaths', 'recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', ...((scenario === 'BLS1' || scenario === 'BLS2') ? [...chokingActions] : [])].includes(action.id)) return null;
                     if (activeHotspot === 'patient' && ['recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse'].includes(action.id) && (!needsRecoveryPosition || !blsRosc)) return null;
                     if (activeHotspot === 'patient' && action.id === 'aed') return null;
                     if (activeHotspot === 'phone' && action.id !== 'call') return null;
