@@ -769,6 +769,10 @@ export default function Home() {
   const [holdSuccess, setHoldSuccess] = useState(false);
   const holdInterval = useRef<NodeJS.Timeout | null>(null);
   const [clothingAssessment, setClothingAssessment] = useState<{ actionId: string; opened: boolean; secondsLeft: number } | null>(null);
+  const [breathingStep, setBreathingStep] = useState(0);
+  const [breathingVideoEnded, setBreathingVideoEnded] = useState(false);
+  const breathingVideoEndedRef = useRef(false);
+  const breathingTimerFinishedRef = useRef(false);
   const [foreheadHandOpen, setForeheadHandOpen] = useState(false);
   const [airwayActionId, setAirwayActionId] = useState<'airway' | 'breaths' | null>(null);
   const [blsBreathCount, setBlsBreathCount] = useState(0);
@@ -1202,7 +1206,36 @@ export default function Home() {
     if (clothingStartTimeoutRef.current) clearTimeout(clothingStartTimeoutRef.current);
     setActiveHotspot(null);
     clothingSecondsRef.current = 10;
+    setBreathingStep(0);
+    setBreathingVideoEnded(false);
+    breathingVideoEndedRef.current = false;
+    breathingTimerFinishedRef.current = false;
     setClothingAssessment({ actionId, opened: false, secondsLeft: 10 });
+  };
+
+  const finishBreathingAssessment = (actionId: string) => {
+    if (clothingTimerRef.current) clearInterval(clothingTimerRef.current);
+    clothingTimerRef.current = null;
+    setClothingAssessment(null);
+    toggleAction(actionId);
+  };
+
+  const startBreathingCountdown = (actionId: string) => {
+    if (clothingTimerRef.current) clearInterval(clothingTimerRef.current);
+    clothingSecondsRef.current = 10;
+    breathingTimerFinishedRef.current = false;
+    setClothingAssessment((current) => current ? { ...current, secondsLeft: 10 } : current);
+    clothingTimerRef.current = setInterval(() => {
+      clothingSecondsRef.current -= 1;
+      const secondsLeft = clothingSecondsRef.current;
+      setClothingAssessment((current) => current ? { ...current, secondsLeft } : null);
+      if (secondsLeft <= 0) {
+        if (clothingTimerRef.current) clearInterval(clothingTimerRef.current);
+        clothingTimerRef.current = null;
+        breathingTimerFinishedRef.current = true;
+        if (breathingVideoEndedRef.current) finishBreathingAssessment(actionId);
+      }
+    }, 1000);
   };
 
   const openClothingForAssessment = () => {
@@ -1212,6 +1245,11 @@ export default function Home() {
       setClothingAssessment(null);
       toggleAction('chest_expose');
       setPatientResponse('Грудная клетка освобождена от одежды.');
+      return;
+    }
+    if (actionId === 'breathing') {
+      // Сначала студент интерактивно освобождает грудную клетку от одежды.
+      setClothingAssessment({ actionId, opened: true, secondsLeft: 10 });
       return;
     }
     clothingSecondsRef.current = 10;
@@ -1231,6 +1269,25 @@ export default function Home() {
         }
       }, 1000);
     }, 700);
+  };
+
+  const advanceBreathingVideo = () => {
+    if (!breathingVideoEnded) return;
+    setBreathingVideoEnded(false);
+    breathingVideoEndedRef.current = false;
+    if (breathingStep < 2) {
+      const nextStep = breathingStep + 1;
+      setBreathingStep(nextStep);
+      if (nextStep === 2) startBreathingCountdown('breathing');
+    }
+  };
+
+  const handleBreathingVideoEnded = () => {
+    setBreathingVideoEnded(true);
+    breathingVideoEndedRef.current = true;
+    if (breathingTimerFinishedRef.current && clothingAssessment?.actionId === 'breathing') {
+      finishBreathingAssessment('breathing');
+    }
   };
 
   const stopHoldChallenge = () => {
@@ -3269,31 +3326,54 @@ export default function Home() {
           <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950">
             {clothingAssessment.actionId === 'breathing' ? (
               <>
-                <video
-                  src="/airway-head-tilt-listen.mp4"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  className="block w-full max-h-[72vh] object-contain"
-                />
-                {!clothingAssessment.opened && (
+                {!clothingAssessment.opened ? (
                   <button
                     type="button"
                     onClick={openClothingForAssessment}
-                    className="absolute inset-x-4 bottom-4 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white shadow-lg"
+                    aria-label="Расстегнуть одежду пострадавшего"
+                    className="relative block w-full cursor-pointer overflow-hidden rounded-xl focus:outline-none"
                   >
-                    Начать оценку дыхания
+                    <img src="/patient_clothes_closed.png" alt="Одежда пострадавшего" draggable={false} className="block w-full h-auto object-contain" />
+                    <span className="absolute inset-x-4 bottom-4 rounded-xl bg-sky-700/95 px-5 py-3 font-bold text-white shadow-lg">Расстегнуть одежду</span>
                   </button>
+                ) : (
+                  <>
+                    <video
+                      key={breathingStep}
+                      src={['/airway-forehead.mp4', '/airway-chin-lift.mp4', '/airway-head-tilt-listen.mp4'][breathingStep]}
+                      autoPlay
+                      muted
+                      playsInline
+                      onEnded={handleBreathingVideoEnded}
+                      className="block w-full max-h-[65vh] object-contain"
+                    />
+                    <div className="bg-white px-4 py-3 text-center">
+                      <p className="text-xs font-bold uppercase tracking-wide text-sky-700">Действие {breathingStep + 1} из 3</p>
+                      <p className="mt-1 text-sm font-semibold text-slate-800">
+                        {['Положить ладонь одной руки на лоб пострадавшего', 'Поднять подбородок двумя пальцами другой руки', 'Запрокинуть голову, наклониться щекой и ухом ко рту и носу пострадавшего'][breathingStep]}
+                      </p>
+                      {breathingStep === 2 && (
+                        <p className="mt-2 text-sm font-bold text-sky-800">Оцените дыхание: смотрите на движения грудной клетки, слушайте и ощущайте выдох.</p>
+                      )}
+                      {breathingStep < 2 && (
+                        <button
+                          type="button"
+                          disabled={!breathingVideoEnded}
+                          onClick={advanceBreathingVideo}
+                          className="mt-3 w-full rounded-xl bg-sky-700 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Следующее действие
+                        </button>
+                      )}
+                      {breathingStep === 2 && (
+                        <div className="mt-3 rounded-xl bg-sky-50 px-4 py-3">
+                          <p className="text-sm font-semibold text-sky-900">Оценка дыхания · не более 10 секунд</p>
+                          <p className="mt-1 text-2xl font-bold tabular-nums text-sky-800">{clothingAssessment.secondsLeft}</p>
+                        </div>
+                      )}
+                    </div>
+                  </>
                 )}
-                {runMode === 'training' && clothingAssessment.opened && (
-                  <div className="absolute top-3 right-3 rounded-full bg-black/75 px-4 py-2 text-xl font-bold text-white tabular-nums">
-                    {clothingAssessment.secondsLeft}
-                  </div>
-                )}
-                <p className="bg-white px-4 py-3 text-center text-sm text-slate-700">
-                  Наклонитесь щекой и ухом ко рту и носу пострадавшего. Одновременно наблюдайте за движениями грудной клетки, слушайте и ощущайте выдох. Оценка — не более 10 секунд.
-                </p>
               </>
             ) : (
               <>
