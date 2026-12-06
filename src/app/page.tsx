@@ -768,6 +768,8 @@ export default function Home() {
   const holdInterval = useRef<NodeJS.Timeout | null>(null);
   const [clothingAssessment, setClothingAssessment] = useState<{ actionId: string; opened: boolean; secondsLeft: number } | null>(null);
   const [foreheadHandOpen, setForeheadHandOpen] = useState(false);
+  const [airwayActionId, setAirwayActionId] = useState<'airway' | 'breaths' | null>(null);
+  const [blsBreathCount, setBlsBreathCount] = useState(0);
   const [foreheadHandPosition, setForeheadHandPosition] = useState({ x: 39, y: 58 });
   const [foreheadHandDragging, setForeheadHandDragging] = useState(false);
   const [foreheadHandPlaced, setForeheadHandPlaced] = useState(false);
@@ -1204,6 +1206,12 @@ export default function Home() {
   const openClothingForAssessment = () => {
     if (!clothingAssessment || clothingAssessment.opened) return;
     const actionId = clothingAssessment.actionId;
+    if (actionId === 'chest_expose') {
+      setClothingAssessment(null);
+      toggleAction('chest_expose');
+      setPatientResponse('Грудная клетка освобождена от одежды.');
+      return;
+    }
     clothingSecondsRef.current = 10;
     setClothingAssessment({ actionId, opened: true, secondsLeft: 10 });
 
@@ -1320,7 +1328,23 @@ export default function Home() {
       return;
     }
 
+    if (isBlsScenario && id === 'chest_expose') {
+      startClothingAssessment(id);
+      return;
+    }
+    if (isBlsScenario && id === 'airway') {
+      setAirwayActionId('airway');
+      setForeheadHandPosition({ x: 39, y: 58 });
+      setForeheadHandPlaced(false);
+      setChinHandPosition({ x: 61, y: 66 });
+      setChinHandDragging(false);
+      setChinHandPlaced(false);
+      setForeheadHandOpen(true);
+      return;
+    }
     if (isBlsScenario && id === 'breaths') {
+      setAirwayActionId('breaths');
+      setBlsBreathCount(0);
       setForeheadHandPosition({ x: 39, y: 58 });
       setForeheadHandPlaced(false);
       setChinHandPosition({ x: 61, y: 66 });
@@ -1361,6 +1385,12 @@ export default function Home() {
       setAedOpen(true); setActiveHotspot(null);
       setAedState('idle');
       setAedTimer(0);
+      return;
+    }
+    if (isBlsScenario && id === 'bring_aed') {
+      setPatientResponse('Вы позвали окружающих на помощь и попросили принести АНД.');
+      playAudio('Помогите! Принесите автоматический наружный дефибриллятор!');
+      toggleAction(id);
       return;
     }
     if (isBlsScenario && id === 'choking') {
@@ -3134,7 +3164,7 @@ export default function Home() {
           <div className="max-h-[96vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-3 text-gray-800 shadow-2xl sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-lg font-bold">Положите ладонь на лоб пострадавшего</h3>
-              <button type="button" onClick={() => { setForeheadHandOpen(false); setForeheadHandDragging(false); setForeheadHandPlaced(false); setChinHandDragging(false); setChinHandPlaced(false); }} className="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100">Закрыть</button>
+              <button type="button" onClick={() => { setForeheadHandOpen(false); setForeheadHandDragging(false); setForeheadHandPlaced(false); setChinHandDragging(false); setChinHandPlaced(false); setAirwayActionId(null); }} className="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100">Закрыть</button>
             </div>
             <div
               ref={foreheadSceneRef}
@@ -3172,6 +3202,11 @@ export default function Home() {
                     setChinHandPlaced(true);
                     toggleAction('chin_lift');
                     setPatientResponse('Правильно: подбородок приподнят двумя пальцами.');
+                    if (airwayActionId === 'airway') {
+                      toggleAction('airway');
+                      setForeheadHandOpen(false);
+                      setAirwayActionId(null);
+                    }
                   } else {
                     setChinHandPosition({ x: 61, y: 66 });
                     setPatientResponse('Установите пальцы под подбородок и попробуйте ещё раз.');
@@ -3200,7 +3235,22 @@ export default function Home() {
                 />
               )}
             </div>
-            <p className="mt-3 text-center text-sm text-gray-600">{!foreheadHandPlaced ? "Перетащите первую руку на область лба пациента." : !chinHandPlaced ? "Теперь перетащите вторую руку под подбородок." : "Правильно! Подбородок приподнят. Можно закрыть окно."}</p>
+            <p className="mt-3 text-center text-sm text-gray-600">{!foreheadHandPlaced ? "Перетащите первую руку на область лба пациента." : !chinHandPlaced ? "Теперь перетащите вторую руку под подбородок." : airwayActionId === 'breaths' ? "Дыхательные пути открыты. Выполните два отдельных вдоха, каждый до видимого подъёма грудной клетки." : "Дыхательные пути открыты. Можно продолжать оценку дыхания."}</p>
+            {airwayActionId === 'breaths' && foreheadHandPlaced && chinHandPlaced && (
+              <div className="mt-3 flex flex-col gap-2">
+                <p className="text-center text-sm font-semibold text-slate-700">Вдохов выполнено: {blsBreathCount} / 2</p>
+                <button type="button" disabled={blsBreathCount >= 2} onClick={() => {
+                  const next = blsBreathCount + 1;
+                  setBlsBreathCount(next);
+                  setPatientResponse('Вдох выполнен. Контролируйте видимый подъём грудной клетки.');
+                  if (next === 2) {
+                    toggleAction('breaths');
+                    setForeheadHandOpen(false);
+                    setAirwayActionId(null);
+                  }
+                }} className="w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white disabled:opacity-40">Выполнить вдох {blsBreathCount + 1}</button>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -3455,7 +3505,7 @@ export default function Home() {
                     if (activeHotspot === 'phone' && action.id !== 'call') return null;
                   } else {
                     const chokingActions = ['choking', 'back_blows', 'heimlich'];
-                    if (activeHotspot === 'patient' && !['danger', 'consciousness', 'airway', 'breathing', 'pulse', 'compressions', 'compressions_repeat', 'breaths', 'recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', ...((scenario === 'BLS1' || scenario === 'BLS2') ? [...chokingActions] : [])].includes(action.id)) return null;
+                    if (activeHotspot === 'patient' && !['danger', 'consciousness', 'airway', 'breathing', 'chest_expose', 'bring_aed', 'pulse', 'compressions', 'compressions_repeat', 'breaths', 'recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', ...((scenario === 'BLS1' || scenario === 'BLS2') ? [...chokingActions] : [])].includes(action.id)) return null;
                     if (activeHotspot === 'patient' && ['recovery', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse'].includes(action.id) && (!needsRecoveryPosition || !blsRosc)) return null;
                     if (activeHotspot === 'patient' && action.id === 'aed') return null;
                     if (activeHotspot === 'phone' && action.id !== 'call') return null;
