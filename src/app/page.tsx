@@ -977,32 +977,6 @@ export default function Home() {
     setAedShockUntouched(true);
   }, [scenario]);
 
-  // Загружаем ролики проверки дыхания заранее, пока пользователь работает с другими этапами станции.
-  useEffect(() => {
-    if (!scenario.startsWith('BLS')) return;
-
-    const sources = [
-      '/airway-forehead.mp4',
-      '/airway-chin-lift.mp4',
-      '/airway-head-tilt-listen.mp4',
-    ];
-    const videos = sources.map((src) => {
-      const video = document.createElement('video');
-      video.preload = 'auto';
-      video.src = src;
-      video.load();
-      return video;
-    });
-
-    return () => {
-      videos.forEach((video) => {
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-      });
-    };
-  }, [scenario]);
-
   useEffect(() => {
     if (stage !== 'playing' || !scenario.startsWith('BLS') || !blsCompressionRunning || blsRosc) return;
     const timer = setInterval(() => setBlsCompressionElapsed(value => value + 1), 1000);
@@ -3447,7 +3421,7 @@ export default function Home() {
                       key={breathingStep}
                       src={['/airway-forehead.mp4', '/airway-chin-lift.mp4', '/airway-head-tilt-listen.mp4'][breathingStep]}
                       autoPlay
-                      preload="auto"
+                      preload="none"
                       muted
                       playsInline
                       onEnded={handleBreathingVideoEnded}
