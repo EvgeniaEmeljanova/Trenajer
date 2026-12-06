@@ -420,7 +420,7 @@ function IVRoomScene({
         <p className="mt-0.5 text-sm font-semibold text-slate-800">{phase}</p>
       </div>}
       <div className="relative w-full overflow-hidden bg-[#e9f1f1]">
-        <img
+        <img loading="lazy"
           src={imageSrc}
           alt={imageAlt}
           draggable={false}
@@ -1992,7 +1992,7 @@ export default function Home() {
                 </div>
                 <div className="absolute bottom-16 right-[12%] flex flex-col items-center">
                   <div className="h-28 w-24 overflow-hidden rounded-t-[44px] border-4 border-white bg-[#d7b49b] shadow-md">
-                    <img src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" />
+                    <img loading="lazy" src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" />
                   </div>
                   <div className="h-24 w-40 rounded-t-[48px] border border-sky-200 bg-[#e7f2f5] shadow-md" />
                   <div className="mt-1 h-3 w-36 rounded bg-slate-400" />
@@ -2080,7 +2080,7 @@ export default function Home() {
                 <div className="absolute inset-x-0 bottom-0 h-24 border-t border-[#cbdadd] bg-[#d7e3e5]" />
                 <div className="absolute left-7 top-7 rounded-xl border border-white bg-white/80 px-4 py-3 shadow-sm"><p className="text-xs font-semibold text-sky-800">Оснащение станции</p><p className="mt-1 text-sm text-slate-600">Стетофонендоскоп · тонометр</p><p className="text-sm text-slate-600">Манжеты · сантиметровая лента</p></div>
                 <div className="absolute bottom-24 left-1/2 h-20 w-64 -translate-x-1/2 rounded-t-2xl border border-[#aebfc2] bg-[#b8cbd0] shadow-md"><div className="absolute -bottom-12 left-7 h-12 w-3 bg-[#84999e]" /><div className="absolute -bottom-12 right-7 h-12 w-3 bg-[#84999e]" /></div>
-                <div className="absolute bottom-20 right-[13%] flex flex-col items-center"><div className="h-36 w-28 overflow-hidden rounded-t-[44px] border-4 border-white bg-[#d7b49b] shadow-md"><img src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" /></div><div className="h-24 w-44 rounded-t-[48px] border border-sky-200 bg-[#e7f2f5] shadow-md" /><p className="mt-2 text-sm font-semibold text-slate-700">Иван Иванович · пациент</p></div>
+                <div className="absolute bottom-20 right-[13%] flex flex-col items-center"><div className="h-36 w-28 overflow-hidden rounded-t-[44px] border-4 border-white bg-[#d7b49b] shadow-md"><img loading="lazy" src="/patient_face_closeup.png" alt="Пациент" className="h-full w-full object-cover" /></div><div className="h-24 w-44 rounded-t-[48px] border border-sky-200 bg-[#e7f2f5] shadow-md" /><p className="mt-2 text-sm font-semibold text-slate-700">Иван Иванович · пациент</p></div>
                 <div className="absolute bottom-20 left-[12%] flex flex-col items-center"><div className="flex h-28 w-24 items-center justify-center rounded-t-[44px] border-4 border-white bg-sky-100 shadow-md"><span className="text-5xl">+</span></div><div className="h-24 w-40 rounded-t-[48px] border border-sky-200 bg-white shadow-md" /><p className="mt-2 text-sm font-semibold text-slate-700">Место врача</p></div>
                 <div className="absolute right-5 top-5 rounded-xl border border-white bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm">Сценарий: норма</div>
               </div>
@@ -2283,7 +2283,7 @@ export default function Home() {
           <IVRoomScene phase="" imageSrc={ivPatientSeated ? "/iv-arm-sleeve.png" : "/iv-patient-entry.png"} imageAlt={ivPatientSeated ? "Пациент сидит в процедурном кресле" : "Пациент только что вошёл в процедурный кабинет"} hotspots={contactHotspots} onHotspotClick={handleContactClick} patientSpeech={ivPatientBubble} overlay={<>{ivPatientChatOpen && <div className="rounded-xl border border-sky-300/70 bg-slate-900/95 p-3 shadow-xl"><div className="flex flex-wrap gap-2">{patientOptions.map((option,index) => <button key={index} type="button" onClick={() => handlePatientOption(option)} className="rounded-lg border border-sky-400/50 bg-slate-700 px-3 py-2 text-left text-xs font-medium text-white transition hover:border-sky-300 hover:bg-slate-600">{option}</button>)}</div></div>}{ivPrepFeedback && <div className="mt-2 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-emerald-800 shadow">{ivPrepFeedback}</div>}</>} />
           {runMode === 'training' && (
             <div className="fixed bottom-8 left-4 z-40 flex w-[min(92vw,360px)] items-end gap-3">
-              <img src="/helper.png" alt="Аккредик" className="h-24 w-24 shrink-0 object-contain drop-shadow-xl" />
+              <img loading="lazy" src="/helper.png" alt="Аккредик" className="h-24 w-24 shrink-0 object-contain drop-shadow-xl" />
               <div className="mb-1 flex min-w-0 flex-col items-start gap-2">
                 <button type="button" onClick={() => setIvAkkredikHint(v => !v)} className="rounded-xl border border-blue-400/50 bg-gray-800 px-4 py-3 text-sm font-bold text-white shadow-lg hover:bg-gray-700">{ivAkkredikHint ? 'Скрыть подсказку' : 'Подсказка'}</button>
                 {ivAkkredikHint && <div className="max-w-[240px] rounded-xl border border-blue-400/40 bg-gray-800 p-3 text-sm leading-relaxed text-gray-100 shadow-xl">{ivHintText}</div>}
@@ -2506,7 +2506,7 @@ export default function Home() {
                   <button type="button" onClick={() => setIvSyringePackageModalOpen(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Закрыть</button>
                 </div>
                 <div className="mt-4 flex min-h-[220px] items-center justify-center rounded-xl bg-slate-50 p-3">
-                  <img src={ivSyringePackageOpened ? "/open_spritz.png" : "/shpriz.png"} alt={ivSyringePackageOpened ? "Вскрытая стерильная упаковка шприца" : "Шприц в закрытой стерильной упаковке"} className="max-h-[55vh] w-full object-contain" />
+                  <img loading="lazy" src={ivSyringePackageOpened ? "/open_spritz.png" : "/shpriz.png"} alt={ivSyringePackageOpened ? "Вскрытая стерильная упаковка шприца" : "Шприц в закрытой стерильной упаковке"} className="max-h-[55vh] w-full object-contain" />
                 </div>
                 {!ivSyringePackageOpened ? (
                   <button type="button" onClick={() => { setIvSyringePackageOpened(true); setIvAnswers(prev => ({ ...prev, iv_syringe_package: true })); setIvPrepFeedback('Стерильная упаковка шприца вскрыта со стороны поршня.'); }} className="mt-4 w-full rounded-xl bg-sky-700 px-5 py-3 text-sm font-bold text-white hover:bg-sky-800">Вскрыть со стороны поршня</button>
@@ -2575,7 +2575,7 @@ export default function Home() {
                 </div>
                 <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-[0.9fr_1.1fr] md:p-5">
                   <div className="flex flex-col justify-center rounded-xl border border-sky-100 bg-sky-50 p-3">
-                    <img src="/iv-procedure-room.png" alt="Фотография процедурного столика с медицинским оснащением" className="max-h-[55vh] w-full rounded-lg border border-sky-100 bg-white object-contain" />
+                    <img loading="lazy" src="/iv-procedure-room.png" alt="Фотография процедурного столика с медицинским оснащением" className="max-h-[55vh] w-full rounded-lg border border-sky-100 bg-white object-contain" />
                     <p className="mt-2 text-center text-xs text-slate-500">Осмотрите фотографию. Выбор предметов выполняется по кнопкам справа.</p>
                   </div>
                   <div className="space-y-4">
@@ -2652,7 +2652,7 @@ export default function Home() {
           )}
           {runMode === 'training' && (
             <div className="fixed bottom-8 left-4 z-40 flex w-[min(92vw,360px)] items-end gap-3">
-              <img src="/helper.png" alt="Аккредик" className="h-24 w-24 shrink-0 object-contain drop-shadow-xl" />
+              <img loading="lazy" src="/helper.png" alt="Аккредик" className="h-24 w-24 shrink-0 object-contain drop-shadow-xl" />
               <div className="mb-1 flex min-w-0 flex-col items-start gap-2">
                 <button type="button" onClick={() => setIvAkkredikHint(v => !v)} className="rounded-xl border border-sky-300 bg-white px-4 py-3 text-sm font-bold text-sky-900 shadow-lg hover:bg-sky-50">{ivAkkredikHint ? 'Скрыть подсказку' : 'Подсказка Аккредика'}</button>
                 {ivAkkredikHint && <div className="max-w-[260px] rounded-xl border border-sky-200 bg-white p-3 text-sm leading-relaxed text-slate-800 shadow-xl">{ivPrepFeedback || 'Осмотрите оснащение, сверьте маркировку ампулы с листом назначения и подготовьте шприц с назначенным объёмом препарата.'}</div>}
@@ -2848,7 +2848,7 @@ export default function Home() {
                   <button type="button" onClick={() => setIvArmVeinModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
                 </div>
                 <button type="button" onClick={() => { setIvArmVeinSelected(true); setIvArmVeinModalOpen(false); setIvArmFeedback('Вена осмотрена и выбрана. Переходите к следующему действию алгоритма.'); }} className="group relative min-h-0 flex-1 cursor-crosshair overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Выбрать подходящую вену на руке пациента">
-                  <img src="/iv-arm-vein-examination.png" alt="Крупный план руки пациента для осмотра вен" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <img loading="lazy" src="/iv-arm-vein-examination.png" alt="Крупный план руки пациента для осмотра вен" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Нажмите на выбранную вену</span>
                 </button>
                 <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">После выбора тренажёр зафиксирует выполнение пункта 49. Отдельный балл за этот учебный шаг не начисляется.</p>
@@ -2873,7 +2873,7 @@ export default function Home() {
                   }
                   setIvArmPulseModalOpen(false);
                 }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить пальпацию пульса на лучевой артерии">
-                  <img src="/iv-arm-elbow-pad.png" alt="Рука пациента с подушечкой под локтем для пальпации пульса на лучевой артерии" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <img loading="lazy" src="/iv-arm-elbow-pad.png" alt="Рука пациента с подушечкой под локтем для пальпации пульса на лучевой артерии" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Подтвердить пальпацию пульса</span>
                 </button>
                 <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">Нажатие на изображение фиксирует выполнение учебного действия; отдельный балл за этот шаг не начисляется.</p>
@@ -2888,7 +2888,7 @@ export default function Home() {
                   <button type="button" onClick={() => setIvArmElbowPadModalOpen(false)} className="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Закрыть">✕</button>
                 </div>
                 <button type="button" onClick={() => { setIvArmElbowPadPlaced(true); setIvArmElbowPadModalOpen(false); setIvArmFeedback('Подушечка для забора крови обёрнута салфеткой и размещена под локтевым сгибом пациента. Переходите к пальпации пульса.'); }} className="group relative min-h-0 flex-1 cursor-pointer overflow-auto bg-slate-100 p-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-sky-400" aria-label="Подтвердить размещение подушечки под локтем пациента">
-                  <img src="/iv-arm-elbow-pad.png" alt="Подушечка для забора крови, размещённая под локтем пациента" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
+                  <img loading="lazy" src="/iv-arm-elbow-pad.png" alt="Подушечка для забора крови, размещённая под локтем пациента" draggable={false} className="mx-auto block max-h-[72vh] w-full object-contain" />
                   <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-sky-800/90 px-4 py-2 text-sm font-semibold text-white shadow-lg transition group-hover:bg-sky-700">Подушечка размещена под локтем</span>
                 </button>
                 <p className="border-t border-sky-100 px-4 py-3 text-center text-xs text-slate-500">Это учебный шаг алгоритма. Отдельный балл не начисляется; он входит в последовательность подготовки руки.</p>
@@ -3192,7 +3192,7 @@ export default function Home() {
       </div>
 
       <div className="absolute bottom-20 left-4 z-40 flex items-end pointer-events-none">
-        <img src="/helper.png" alt="Аккредик — студент" className="w-24 h-24 drop-shadow-2xl" />
+        <img loading="lazy" src="/helper.png" alt="Аккредик — студент" className="w-24 h-24 drop-shadow-2xl" />
         <div className="ml-2 mb-4 flex flex-col gap-2 items-start max-w-sm">
           {studentNarration && (
             <div className="pointer-events-auto bg-sky-50 text-sky-950 p-4 rounded-2xl shadow-xl border-2 border-sky-400 w-full relative">
@@ -3230,7 +3230,7 @@ export default function Home() {
             <h3 className="text-xl font-bold mb-4 text-center text-blue-400">Интерпретация ЭКГ</h3>
             
             <div className="bg-white p-2 rounded-lg mb-4 flex justify-center">
-              <img src={currentEcg.image} alt="ЭКГ" className="max-h-[40vh] object-contain" />
+              <img loading="lazy" src={currentEcg.image} alt="ЭКГ" className="max-h-[40vh] object-contain" />
             </div>
 
             <p className="text-center mb-4 text-white font-medium">Что вы видите на данной ЭКГ?</p>
@@ -3339,8 +3339,8 @@ export default function Home() {
               }}
               onPointerCancel={() => { setForeheadHandDragging(false); setChinHandDragging(false); }}
             >
-              <img src="/patient_face_closeup.png" alt="Лицо пострадавшего" draggable={false} className="mx-auto block h-auto max-h-[70vh] w-auto max-w-full select-none object-contain" />
-              <img
+              <img loading="lazy" src="/patient_face_closeup.png" alt="Лицо пострадавшего" draggable={false} className="mx-auto block h-auto max-h-[70vh] w-auto max-w-full select-none object-contain" />
+              <img loading="lazy"
                 src="/airway_hand_forehead.png"
                 alt="Рука на лбу"
                 draggable={false}
@@ -3349,7 +3349,7 @@ export default function Home() {
                 style={{ left: `${foreheadHandPosition.x}%`, top: `${foreheadHandPosition.y}%` }}
               />
               {foreheadHandPlaced && (
-                <img
+                <img loading="lazy"
                   src="/airway_hand_chin2.png"
                   alt="Вторая рука для подъёма подбородка"
                   draggable={false}
@@ -3392,13 +3392,13 @@ export default function Home() {
                     aria-label="Расстегнуть одежду пострадавшего"
                     className="relative block w-full cursor-pointer overflow-hidden rounded-xl focus:outline-none"
                   >
-                    <img
+                    <img loading="lazy"
                       src="/patient_clothes_closed.png"
                       alt="Одежда пострадавшего"
                       draggable={false}
                       className={`block w-full h-auto object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-0' : 'opacity-100'}`}
                     />
-                    <img
+                    <img loading="lazy"
                       src="/patient_clothes_open.png"
                       alt="Одежда пострадавшего расстёгнута"
                       draggable={false}
@@ -3444,13 +3444,13 @@ export default function Home() {
                   aria-label="Область грудной клетки пациента"
                   className="relative block w-full cursor-pointer overflow-hidden rounded-2xl focus:outline-none"
                 >
-                  <img
+                  <img loading="lazy"
                     src="/patient_clothes_closed.png"
                     alt="Пациент"
                     draggable={false}
                     className={`block w-full h-auto object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-0' : 'opacity-100'}`}
                   />
-                  <img
+                  <img loading="lazy"
                     src="/patient_clothes_open.png"
                     alt="Пациент с открытой грудной клеткой"
                     draggable={false}
@@ -3519,7 +3519,7 @@ export default function Home() {
             onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); handleCprClick(); } }}
             className="cursor-pointer select-none touch-manipulation active:scale-95 transition-transform flex flex-col items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-2xl"
           >
-            <img src="/cpr-scene.webp" alt="СЛР: медицинский работник выполняет компрессии, находясь сбоку слева от пациента" className="w-[min(94vw,900px)] h-auto max-h-[62vh] object-contain rounded-xl drop-shadow-[0_12px_18px_rgba(0,0,0,0.35)]" draggable={false} />
+            <img loading="lazy" src="/cpr-scene.webp" alt="СЛР: медицинский работник выполняет компрессии, находясь сбоку слева от пациента" className="w-[min(94vw,900px)] h-auto max-h-[62vh] object-contain rounded-xl drop-shadow-[0_12px_18px_rgba(0,0,0,0.35)]" draggable={false} />
           </div>
           {runMode === 'training' && <p className="mt-5 text-white text-xl font-semibold">Компрессий выполнено: {cprCount} / 30</p>}
           {runMode === 'training' && cprFeedback && <p aria-live="polite" className="mt-3 rounded-xl bg-slate-800 px-5 py-3 text-center text-lg font-bold text-sky-200">{cprFeedback}</p>}
@@ -3545,7 +3545,7 @@ export default function Home() {
               onPointerCancel={endAedPadDrag}
               className="relative w-full max-w-4xl select-none touch-none rounded-xl overflow-hidden border border-gray-600"
             >
-              <img src="/room.jpg" alt="Манекен пациента для размещения электродов АНД" className="block w-full h-auto" draggable={false} />
+              <img loading="lazy" src="/room.jpg" alt="Манекен пациента для размещения электродов АНД" className="block w-full h-auto" draggable={false} />
               {aedPowered && aedState === 'idle' && (
                 <>
                   <div className="absolute rounded-full border-2 border-dashed border-yellow-300/90 bg-yellow-300/10" style={{ left: '41%', top: '42%', width: '10%', height: '12%' }} />
@@ -3633,9 +3633,9 @@ export default function Home() {
 
 
       <div className="relative w-full max-w-[1200px] mx-auto">
-        <img src="/room.jpg" alt="Комната" className="w-full h-auto object-contain" />
+        <img loading="lazy" src="/room.jpg" alt="Комната" className="w-full h-auto object-contain" />
         {showSafetyAnimation && (
-          <img
+          <img loading="lazy"
             key="safety-assessment-animation"
             src="/safety-assessment.gif"
             alt="Медработник оценивает безопасность и демонстрирует жест"
