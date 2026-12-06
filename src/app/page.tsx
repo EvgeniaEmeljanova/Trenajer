@@ -842,6 +842,12 @@ export default function Home() {
   const currentChecklist = SCENARIO_DATA[scenario]?.checklist || [];
 
   const playAudio = (text: string, onEnd?: () => void) => {
+    // В сценариях базовой СЛР синтезированный голос отключён:
+    // реплики звучат только из подготовленных аудиофайлов эксперта.
+    if (isBlsScenario) {
+      if (onEnd) onEnd();
+      return;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
@@ -993,8 +999,8 @@ export default function Home() {
       if (scenario === 'BLS1' || scenario === 'BLS2') {
         const message = 'Появились произвольные движения, кожные покровы розовеют. Испытание завершено. Ожидайте голосовой команды, чтобы покинуть станцию.';
         setPatientResponse(message);
-        playAudio(message);
-        setTimeout(() => finishScenario(), 3500);
+        playExpertAudio('/scenario-completed.mp3');
+        setTimeout(() => finishScenario(), 5000);
       } else {
         const message = 'Появились произвольные движения, кожные покровы розовеют, оцените состояние пострадавшего. Дальнейшие навыки демонстрируйте на условном пострадавшем.';
         setPatientResponse(message);
@@ -1117,6 +1123,10 @@ export default function Home() {
   };
 
   const handleEnterRoom = () => {
+    if (isBlsScenario) {
+      setStage('playing');
+      return;
+    }
     setStage('intro');
     playAudio(VOICE_INTROS[scenario], () => setStage('playing'));
     setTimeout(() => { if (stage === 'intro') setStage('playing'); }, 15000);
@@ -1226,6 +1236,19 @@ export default function Home() {
     breathingVideoEndedRef.current = false;
     breathingTimerFinishedRef.current = false;
     setClothingAssessment({ actionId, opened: false, secondsLeft: 10 });
+  };
+
+  const playBlsDispatcherPrompt = (field: string, fallbackText: string) => {
+    const files: Record<string, string> = {
+      address: '/dispatcher-address.mp3',
+      event: '/dispatcher-event.mp3',
+      condition: '/dispatcher-event.mp3',
+      sex: '/dispatcher-age-sex.mp3',
+      age: '/dispatcher-age-sex.mp3',
+    };
+    const file = files[field];
+    if (file) playExpertAudio(file);
+    setPatientResponse(fallbackText);
   };
 
   const finishBreathingAssessment = (actionId: string) => {
@@ -1339,8 +1362,7 @@ export default function Home() {
       if (!blsAedAvailable) {
         const message = 'АНД в данный момент Вам недоступен.';
         setPatientResponse(message);
-        playAudio(message);
-        setMistakes(prev => prev.includes('Преждевременная попытка использовать АНД') ? prev : [...prev, 'Преждевременная попытка использовать АНД']);
+                          setMistakes(prev => prev.includes('Преждевременная попытка использовать АНД') ? prev : [...prev, 'Преждевременная попытка использовать АНД']);
         return false;
       }
       return true;
@@ -1361,9 +1383,10 @@ export default function Home() {
   };
 
   const handleActionClick = (id: string) => {
-    const repeatableBlsAction = isBlsScenario && ['compressions', 'compressions_repeat', 'breaths'].includes(id);
+    const repeatableSafetyCheck = isBlsScenario && id === 'danger' && actions[id] && (scenario === 'BLS1' || scenario === 'BLS2');
+    const repeatableBlsAction = isBlsScenario && (['compressions', 'compressions_repeat', 'breaths'].includes(id) || repeatableSafetyCheck);
     if (actions[id] && !repeatableBlsAction) return;
-    const optionalBlsAssessment = isBlsScenario && ['pulse', 'reassess_pulse'].includes(id);
+    const optionalBlsAssessment = isBlsScenario && (['pulse', 'reassess_pulse'].includes(id) || repeatableSafetyCheck);
     if (!optionalBlsAssessment && !checkBlsActionOrder(id)) return;
 
     if (id === 'danger') {
@@ -1376,8 +1399,8 @@ export default function Home() {
         safetyAnimationTimerRef.current = setTimeout(() => {
           setShowSafetyAnimation(false);
           setPatientResponse('Опасности нет!');
-          // Голос эксперта звучит после завершения жеста безопасности.
-          playExpertAudio('/safety-1.mp3');
+          // Первый и повторный жест безопасности имеют отдельные записи.
+          playExpertAudio(repeatableSafetyCheck ? '/safety-2.mp3' : '/safety-1.mp3');
           toggleAction('danger');
           safetyAnimationTimerRef.current = null;
         }, 4000);
@@ -1550,7 +1573,7 @@ export default function Home() {
         return;
       }
       setPatientResponse('Испытание завершено. Ожидайте голосовой команды, чтобы покинуть станцию.');
-      playAudio('Испытание завершено. Ожидайте голосовой команды, чтобы покинуть станцию.');
+      playExpertAudio('/scenario-completed.mp3');
       toggleAction(id);
       setTimeout(() => finishScenario(), 1800);
       return;
@@ -1569,7 +1592,7 @@ export default function Home() {
       setCallSuccess(false);
       recordAedCriterion('call_fact', true);
       setChatHistory([{ sender: 'dispatcher', text: SMP_SCRIPT[0].dispatcher }]);
-      playAudio(SMP_SCRIPT[0].dispatcher);
+      playExpertAudio('/dispatcher-greeting.mp3');
       return;
     }
     
@@ -1672,7 +1695,7 @@ export default function Home() {
     const confirmation = 'Вызов принят! Ждите.';
     setChatHistory(prev => [...prev, { sender: 'dispatcher', text: confirmation }]);
     setCallSuccess(true);
-    playAudio(confirmation);
+    playExpertAudio('/call-accepted.mp3');
     setTimeout(() => { setPhoneModal(false); toggleAction('call'); }, 2500);
   };
 
@@ -1698,7 +1721,7 @@ export default function Home() {
       setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
       setSmpPrompt(prompt);
       setSmpOptions(getSmpFollowUpOptions(scenario, missing[0]));
-      playAudio(prompt);
+      playBlsDispatcherPrompt(missing[0], prompt);
       return;
     }
 
@@ -1717,7 +1740,7 @@ export default function Home() {
       setSmpPrompt(prompt);
       setSmpOptions(getSmpFollowUpOptions(scenario, nextField));
       setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      playAudio(prompt);
+      playBlsDispatcherPrompt(nextField, prompt);
       return;
     }
     finishSmpCall();
@@ -3646,8 +3669,7 @@ export default function Home() {
                 if (isBlsScenario && !blsAedAvailable) {
                   const message = 'АНД в данный момент Вам недоступен.';
                   setPatientResponse(message);
-                  playAudio(message);
-                  setMistakes(prev => prev.includes('Преждевременная попытка использовать АНД') ? prev : [...prev, 'Преждевременная попытка использовать АНД']);
+                                    setMistakes(prev => prev.includes('Преждевременная попытка использовать АНД') ? prev : [...prev, 'Преждевременная попытка использовать АНД']);
                   return;
                 }
                 if (isBlsScenario && !checkBlsActionOrder('aed')) return;
