@@ -291,7 +291,7 @@ const MEDICATIONS: Record<ScenarioType, { name: string, correct: boolean }[]> = 
 
 const ALL_ACTIONS = [
   { id: 'danger', label: 'Убедиться в отсутствии опасности' }, { id: 'hands', label: 'Обработать руки' }, { id: 'choking', label: 'Спросить: «Вы подавились?»' },
-  { id: 'back_blows', label: '5 ударов между лопатками' }, { id: 'heimlich', label: '5 надавливаний на живот (Геймлих)' }, { id: 'breathing', label: 'Оценить дыхание (7–10 сек)' }, { id: 'chest_expose', label: 'Освободить грудную клетку от одежды' }, { id: 'bring_aed', label: 'Позвать на помощь и попросить принести АНД' },
+  { id: 'back_blows', label: '5 ударов между лопатками' }, { id: 'heimlich', label: '5 надавливаний на живот (Геймлих)' }, { id: 'breathing', label: 'Оценить дыхание (7–10 сек)' }, { id: 'bring_aed', label: 'Позвать на помощь и попросить принести АНД' },
   { id: 'recovery', label: 'Устойчивое боковое положение' }, { id: 'reassess_consciousness', label: 'Повторно оценить сознание' }, { id: 'reassess_breathing', label: 'Повторно оценить дыхание (10 сек)' }, { id: 'consciousness', label: 'Осторожно встряхнуть за плечи' }, { id: 'consciousness_call', label: 'Громко обратиться: «Вам нужна помощь?»' }, { id: 'gloves', label: 'Надеть перчатки' },
   { id: 'airway', label: 'Осмотреть полость рта' }, { id: 'spo2', label: 'Пульсоксиметрия' }, { id: 'oxygen', label: 'Кислородотерапия' },
   { id: 'oxygen_wrong', label: 'Кислород (при отсутствии показаний)' }, { id: 'respiratory_rate', label: 'Подсчет ЧДД (10 сек)' }, { id: 'percussion', label: 'Перкуссия легких' },
@@ -1248,7 +1248,8 @@ export default function Home() {
       return;
     }
     if (actionId === 'breathing') {
-      // Сначала студент интерактивно освобождает грудную клетку от одежды.
+      // Освобождение грудной клетки встроено в начало оценки дыхания и отдельно в меню не предлагается.
+      toggleAction('chest_expose');
       setClothingAssessment({ actionId, opened: true, secondsLeft: 10 });
       return;
     }
