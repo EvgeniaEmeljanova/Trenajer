@@ -199,7 +199,7 @@ const APK_MESSAGES: Record<string, string> = {
   pleural_puncture: 'Будем считать, что пункция грудной полости выполнена',
 };
 
-const SMP_SCRIPT = [{ dispatcher: 'Скорая помощь. Слушаю!' }];
+const SMP_SCRIPT = [{ dispatcher: 'Скорая помощь слушает, что случилось?' }];
 
 type SmpTrainingStep = { id: string; title: string; prompt: string; correct: string; wrong: string[] };
 const getTrainingSmpSteps = (scenario: ScenarioType): SmpTrainingStep[] => {
@@ -236,6 +236,42 @@ const shuffleSmpAnswers = (step?: SmpTrainingStep) => {
   return [step.correct, ...step.wrong].sort(() => Math.random() - 0.5);
 };
 
+
+const BLS_SMP_FIELDS = ['address', 'victims', 'sex', 'age', 'condition', 'help'];
+const getSmpFieldPrompt = (field: string) => ({
+  address: 'Уточните точный адрес места происшествия.',
+  victims: 'Сколько пострадавших?',
+  sex: 'Уточните пол пострадавшего.',
+  age: 'Каков примерный возраст пострадавшего?',
+  condition: 'В каком состоянии находится пострадавший? Есть ли сознание и дыхание?',
+  help: 'Какую помощь Вы оказываете пострадавшему?'
+}[field] || 'Уточните информацию.');
+const getSmpStep = (scenario: ScenarioType, id: string) => getTrainingSmpSteps(scenario).find(step => step.id === id);
+const getSmpInitialOptions = (scenario: ScenarioType) => {
+  const step = (id: string) => getSmpStep(scenario, id)?.correct || '';
+  const address = step('address');
+  const victims = step('victims');
+  const sex = step('sex');
+  const age = step('age');
+  const condition = step('condition');
+  const help = step('help');
+  return [
+    { id: 'complete', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition} ${help}`, covers: [...BLS_SMP_FIELDS] },
+    { id: 'missing_address', text: `Здравствуйте. Один пострадавший, ${sex.toLowerCase()}, ${age}. Он без сознания, дыхания нет. Приступаю к СЛР.`, covers: ['victims', 'sex', 'age', 'condition', 'help'] },
+    { id: 'missing_condition', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. Человеку плохо. Приступаю к СЛР.`, covers: ['address', 'victims', 'sex', 'age', 'help'] },
+    { id: 'missing_help', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition}`, covers: ['address', 'victims', 'sex', 'age', 'condition'] },
+    { id: 'wrong', text: 'Здравствуйте. Не знаю, что произошло и где мы находимся. Помогите.', covers: [] },
+  ];
+};
+const getSmpFollowUpOptions = (scenario: ScenarioType, field: string) => {
+  const step = getSmpStep(scenario, field);
+  if (!step) return [];
+  return [
+    { id: 'correct', text: step.correct },
+    ...step.wrong.map((text, index) => ({ id: 'wrong_' + index, text })),
+  ];
+};
+
 const MEDICATIONS: Record<ScenarioType, { name: string, correct: boolean }[]> = {
   OKS1: [{ name: 'Ацетилсалициловая кислота', correct: true }, { name: 'Гепарин', correct: true }, { name: 'Морфин', correct: true }, { name: 'Адреналин', correct: false }],
   OKS2: [{ name: 'Ацетилсалициловая кислота', correct: true }, { name: 'Нитроглицерин', correct: true }, { name: 'Фуросемид', correct: true }, { name: 'Сальбутамол', correct: false }],
@@ -255,7 +291,7 @@ const MEDICATIONS: Record<ScenarioType, { name: string, correct: boolean }[]> = 
 
 const ALL_ACTIONS = [
   { id: 'danger', label: 'Убедиться в отсутствии опасности' }, { id: 'hands', label: 'Обработать руки' }, { id: 'choking', label: 'Спросить: «Вы подавились?»' },
-  { id: 'back_blows', label: '5 ударов между лопатками' }, { id: 'heimlich', label: '5 надавливаний на живот (Геймлих)' }, { id: 'breathing', label: 'Оценить дыхание (10 сек)' },
+  { id: 'back_blows', label: '5 ударов между лопатками' }, { id: 'heimlich', label: '5 надавливаний на живот (Геймлих)' }, { id: 'breathing', label: 'Оценить дыхание (7–10 сек)' }, { id: 'chest_expose', label: 'Освободить грудную клетку от одежды' }, { id: 'bring_aed', label: 'Позвать на помощь и попросить принести АНД' },
   { id: 'recovery', label: 'Устойчивое боковое положение' }, { id: 'reassess_consciousness', label: 'Повторно оценить сознание' }, { id: 'reassess_breathing', label: 'Повторно оценить дыхание (10 сек)' }, { id: 'consciousness', label: 'Оценить сознание' }, { id: 'gloves', label: 'Надеть перчатки' },
   { id: 'airway', label: 'Осмотреть полость рта' }, { id: 'spo2', label: 'Пульсоксиметрия' }, { id: 'oxygen', label: 'Кислородотерапия' },
   { id: 'oxygen_wrong', label: 'Кислород (при отсутствии показаний)' }, { id: 'respiratory_rate', label: 'Подсчет ЧДД (10 сек)' }, { id: 'percussion', label: 'Перкуссия легких' },
@@ -283,42 +319,48 @@ const CHECKLIST_TELA = [{ id: 'consciousness', text: 'Оценил сознан�
 const CHECKLIST_PNEUMOTHORAX = [{ id: 'consciousness', text: 'Оценил сознание' }, { id: 'gloves', text: 'Надел перчатки' }, { id: 'airway', text: 'Оценил проходимость дых. путей' }, { id: 'spo2', text: 'Пульсоксиметрия' }, { id: 'oxygen', text: 'Кислородотерапия' }, { id: 'respiratory_rate', text: 'Подсчет ЧДД' }, { id: 'percussion', text: 'Перкуссия легких' }, { id: 'auscultation', text: 'Аускультация легких' }, { id: 'trachea', text: 'Осмотр трахеи и вен' }, { id: 'pulse', text: 'Пальпация пульса' }, { id: 'bp', text: 'Измерил АД' }, { id: 'heart_ausc', text: 'Аускультация сердца' }, { id: 'cap_refill', text: 'Симптом капиллярного пятна' }, { id: 'ecg', text: 'Снял ЭКГ' }, { id: 'ecg_interpret', text: 'Интерпретировал ЭКГ' }, { id: 'venous', text: 'Венозный доступ' }, { id: 'pupils', text: 'Фотореакция зрачков' }, { id: 'muscle_tone', text: 'Тонус мышц' }, { id: 'glucose', text: 'Уровень глюкозы' }, { id: 'abdomen', text: 'Пальпация живота' }, { id: 'medication', text: 'Диагноз и лечение' }, { id: 'pleural_puncture', text: 'Пункция плевральной полости' }, { id: 'call', text: 'Вызов СМП' }, { id: 'abcde_sequence', text: 'Соблюдал ABCDE' }, { id: 'abcde_repeat', text: 'Повторный ABCDE' }, { id: 'verbalize', text: 'Комментировал действия' }, { id: 'compressions', text: 'Компрессии' }, { id: 'aed', text: 'АНД' }, { id: 'breaths', text: 'ИВЛ' }];
 const CHECKLIST_HYPOGLYCEMIA = [{ id: 'consciousness', text: 'Оценил сознание' }, { id: 'gloves', text: 'Надел перчатки' }, { id: 'airway', text: 'Оценил проходимость дых. путей' }, { id: 'spo2', text: 'Пульсоксиметрия' }, { id: 'respiratory_rate', text: 'Подсчет ЧДД' }, { id: 'percussion', text: 'Перкуссия легких' }, { id: 'auscultation', text: 'Аускультация легких' }, { id: 'trachea', text: 'Осмотр трахеи и вен' }, { id: 'pulse', text: 'Пальпация пульса' }, { id: 'bp', text: 'Измерил АД' }, { id: 'heart_ausc', text: 'Аускультация сердца' }, { id: 'cap_refill', text: 'Симптом капиллярного пятна' }, { id: 'ecg', text: 'Снял ЭКГ' }, { id: 'ecg_interpret', text: 'Интерпретировал ЭКГ' }, { id: 'venous', text: 'Венозный доступ' }, { id: 'pupils', text: 'Фотореакция зрачков' }, { id: 'muscle_tone', text: 'Тонус мышц' }, { id: 'glucose', text: 'Уровень глюкозы' }, { id: 'abdomen', text: 'Пальпация живота' }, { id: 'medication', text: 'Диагноз и лечение' }, { id: 'medication_correct', text: 'Верный препарат' }, { id: 'medication_dose', text: 'Верная дозировка' }, { id: 'medication_route', text: 'Способ введения' }, { id: 'additional_meds', text: 'Дополнительные препараты' }, { id: 'call', text: 'Вызов СМП' }, { id: 'abcde_sequence', text: 'Соблюдал ABCDE' }, { id: 'abcde_repeat', text: 'Повторный ABCDE' }, { id: 'verbalize', text: 'Комментировал действия' }, { id: 'compressions', text: 'Компрессии' }, { id: 'aed', text: 'АНД' }, { id: 'breaths', text: 'ИВЛ' }];
 const CHECKLIST_HYPERGLYCEMIA = [{ id: 'consciousness', text: 'Оценил сознание' }, { id: 'gloves', text: 'Надел перчатки' }, { id: 'airway', text: 'Оценил проходимость дых. путей' }, { id: 'spo2', text: 'Пульсоксиметрия' }, { id: 'respiratory_rate', text: 'Подсчет ЧДД' }, { id: 'percussion', text: 'Перкуссия легких' }, { id: 'auscultation', text: 'Аускультация легких' }, { id: 'trachea', text: 'Осмотр трахеи и вен' }, { id: 'pulse', text: 'Пальпация пульса' }, { id: 'bp', text: 'Измерил АД' }, { id: 'heart_ausc', text: 'Аускультация сердца' }, { id: 'cap_refill', text: 'Симптом капиллярного пятна' }, { id: 'ecg', text: 'Снял ЭКГ' }, { id: 'ecg_interpret', text: 'Интерпретировал ЭКГ' }, { id: 'venous', text: 'Венозный доступ' }, { id: 'pupils', text: 'Фотореакция зрачков' }, { id: 'muscle_tone', text: 'Тонус мышц' }, { id: 'glucose', text: 'Уровень глюкозы' }, { id: 'abdomen', text: 'Пальпация живота' }, { id: 'medication', text: 'Диагноз и лечение' }, { id: 'infusion', text: 'Инфузионная терапия' }, { id: 'infusion_dose', text: 'Объем инфузии' }, { id: 'call', text: 'Вызов СМП' }, { id: 'abcde_sequence', text: 'Соблюдал ABCDE' }, { id: 'abcde_repeat', text: 'Повторный ABCDE' }, { id: 'verbalize', text: 'Комментировал действия' }, { id: 'compressions', text: 'Компрессии' }, { id: 'aed', text: 'АНД' }, { id: 'breaths', text: 'ИВЛ' }];
+const BLS_CALL_CRITERIA = [
+  { id: 'call_fact', text: 'Вызвал бригаду скорой медицинской помощи' },
+  { id: 'call_address', text: 'Назвал точный адрес происшествия' },
+  { id: 'call_victims', text: 'Назвал количество пострадавших' },
+  { id: 'call_sex', text: 'Назвал пол пострадавшего' },
+  { id: 'call_age', text: 'Назвал примерный возраст пострадавшего' },
+  { id: 'call_condition', text: 'Сообщил состояние пострадавшего: нет сознания и дыхания' },
+  { id: 'call_help', text: 'Сообщил об объёме помощи — приступает к СЛР' },
+];
 const CHECKLIST_BLS = [
-  { id: 'danger', text: 'Первично убедился в отсутствии опасности' },
-  { id: 'choking', text: 'Оценил признаки удушья' },
+  { id: 'danger', text: 'Убедился в отсутствии опасности' },
+  { id: 'choking', text: 'Спросил: «Вы подавились?»' },
   { id: 'back_blows', text: 'Выполнил 5 ударов между лопатками' },
   { id: 'heimlich', text: 'Выполнил 5 абдоминальных толчков' },
-  { id: 'consciousness', text: 'Оценил сознание' },
-  { id: 'airway', text: 'Открыл дыхательные пути' },
-  { id: 'breathing', text: 'Оценил дыхание' },
-  { id: 'pulse', text: 'Оценил пульс' },
-  { id: 'call', text: 'Вызов СМП' },
-  { id: 'compressions', text: 'Компрессии (30 раз)' },
-  { id: 'forehead_hand', text: 'Положил ладонь одной руки на лоб пострадавшего' },
-  { id: 'chin_lift', text: 'Приподнял подбородок двумя пальцами' },
-  { id: 'breaths', text: 'Сделал 2 вдоха' },
-  { id: 'aed', text: 'Работа с АНД' },
+  { id: 'consciousness', text: 'Осторожно встряхнул за плечи и громко обратился' },
+  { id: 'chest_expose', text: 'Освободил грудную клетку от одежды' },
+  { id: 'airway', text: 'Открыл дыхательные пути: лоб, подбородок, запрокидывание головы' },
+  { id: 'breathing', text: 'Оценивал дыхание 7–10 секунд' },
+  { id: 'bring_aed', text: 'Попросил принести АНД' },
+  ...BLS_CALL_CRITERIA,
+  { id: 'compressions', text: 'Выполнил 30 компрессий' },
+  { id: 'breaths', text: 'Выполнил 2 вдоха' },
+  { id: 'aed', text: 'Выполнил работу с АНД' },
   { id: 'compressions_repeat', text: 'Возобновил СЛР после АНД' },
-  { id: 'recovery', text: 'Устойчивое боковое положение' }
 ];
-const CHECKLIST_BLS_CHOKING = CHECKLIST_BLS.filter(item => item.id !== 'recovery');
+const CHECKLIST_BLS_CHOKING = CHECKLIST_BLS;
 const CHECKLIST_BLS_ARREST = [
   { id: 'danger', text: 'Убедился в отсутствии опасности' },
-  { id: 'consciousness', text: 'Оценил сознание' },
-  { id: 'airway', text: 'Открыл дыхательные пути' },
-  { id: 'breathing', text: 'Оценил дыхание' },
-  { id: 'pulse', text: 'Оценил пульс' },
-  { id: 'call', text: 'Вызов СМП' },
-  { id: 'compressions', text: 'Компрессии (30 раз)' },
-  { id: 'forehead_hand', text: 'Положил ладонь одной руки на лоб пострадавшего' },
-  { id: 'chin_lift', text: 'Приподнял подбородок двумя пальцами' },
-  { id: 'breaths', text: 'Сделал 2 вдоха' },
-  { id: 'aed', text: 'Работа с АНД' },
+  { id: 'consciousness', text: 'Осторожно встряхнул за плечи и громко обратился' },
+  { id: 'chest_expose', text: 'Освободил грудную клетку от одежды' },
+  { id: 'airway', text: 'Открыл дыхательные пути: лоб, подбородок, запрокидывание головы' },
+  { id: 'breathing', text: 'Оценивал дыхание 7–10 секунд' },
+  { id: 'bring_aed', text: 'Попросил принести АНД' },
+  ...BLS_CALL_CRITERIA,
+  { id: 'compressions', text: 'Выполнил 30 компрессий' },
+  { id: 'breaths', text: 'Выполнил 2 вдоха' },
+  { id: 'aed', text: 'Выполнил работу с АНД' },
   { id: 'compressions_repeat', text: 'Возобновил СЛР после АНД' },
-  { id: 'reassess_consciousness', text: 'Повторно оценил сознание' },
-  { id: 'reassess_breathing', text: 'Повторно оценил дыхание' },
-  { id: 'reassess_pulse', text: 'Повторно оценил пульс' },
-  { id: 'recovery', text: 'Устойчивое боковое положение' }
+  { id: 'reassess_consciousness', text: 'Повторно оценил сознание после восстановления кровообращения' },
+  { id: 'reassess_breathing', text: 'Повторно оценил дыхание после восстановления кровообращения' },
+  { id: 'reassess_pulse', text: 'Повторно оценил пульс после восстановления кровообращения' },
+  { id: 'recovery', text: 'Придал устойчивое боковое положение и повторно проверил дыхание' },
 ];
 
 const SCENARIO_DATA: Record<ScenarioType, { order: string[], checklist: any[] }> = {
@@ -331,11 +373,11 @@ const SCENARIO_DATA: Record<ScenarioType, { order: string[], checklist: any[] }>
   PNEUMOTHORAX: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'oxygen', 'percussion', 'auscultation', 'trachea', 'pulse', 'bp', 'pleural_puncture', 'medication', 'call'], checklist: CHECKLIST_PNEUMOTHORAX },
   HYPOGLYCEMIA: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'glucose', 'venous', 'medication', 'call'], checklist: CHECKLIST_HYPOGLYCEMIA },
   HYPERGLYCEMIA: { order: ['consciousness', 'gloves', 'airway', 'spo2', 'glucose', 'venous', 'infusion', 'call'], checklist: CHECKLIST_HYPERGLYCEMIA },
-  BLS: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'airway', 'breathing', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'recovery'], checklist: CHECKLIST_BLS },
-  BLS1: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'airway', 'breathing', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
-  BLS2: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'airway', 'breathing', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
-  BLS3: { order: ['danger', 'consciousness', 'airway', 'breathing', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
-  BLS4: { order: ['danger', 'consciousness', 'airway', 'breathing', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
+  BLS: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS },
+  BLS1: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
+  BLS2: { order: ['danger', 'choking', 'back_blows', 'heimlich', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat'], checklist: CHECKLIST_BLS_CHOKING },
+  BLS3: { order: ['danger', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
+  BLS4: { order: ['danger', 'consciousness', 'chest_expose', 'airway', 'breathing', 'bring_aed', 'call', 'compressions', 'breaths', 'aed', 'compressions_repeat', 'reassess_consciousness', 'reassess_breathing', 'reassess_pulse', 'recovery'], checklist: CHECKLIST_BLS_ARREST },
 };
 
 const HOTSPOTS = [
@@ -767,7 +809,11 @@ export default function Home() {
   const [smpTrainingStep, setSmpTrainingStep] = useState(0);
   const [smpTrainingAttempt, setSmpTrainingAttempt] = useState(0);
   const [smpFeedback, setSmpFeedback] = useState('');
-  const [smpOptions, setSmpOptions] = useState<string[]>([]);
+  const [smpOptions, setSmpOptions] = useState<{ id: string; text: string; covers?: string[] }[]>([]);
+  const [smpPrompt, setSmpPrompt] = useState('');
+  const [smpInitialSent, setSmpInitialSent] = useState(false);
+  const [smpFollowUpQueue, setSmpFollowUpQueue] = useState<string[]>([]);
+  const [smpFollowUpIndex, setSmpFollowUpIndex] = useState(0);
   const [callSuccess, setCallSuccess] = useState(false);
 
   const [medicationModal, setMedicationModal] = useState(false);
@@ -1376,8 +1422,13 @@ export default function Home() {
       setSmpTrainingStep(0);
       setSmpTrainingAttempt(0);
       setSmpFeedback('');
-      setSmpOptions(shuffleSmpAnswers(getTrainingSmpSteps(scenario)[0]));
+      setSmpOptions(getSmpInitialOptions(scenario));
+      setSmpPrompt('Сообщите диспетчеру, что произошло.');
+      setSmpInitialSent(false);
+      setSmpFollowUpQueue([]);
+      setSmpFollowUpIndex(0);
       setCallSuccess(false);
+      recordAedCriterion('call_fact', true);
       setChatHistory([{ sender: 'dispatcher', text: SMP_SCRIPT[0].dispatcher }]);
       playAudio(SMP_SCRIPT[0].dispatcher);
       return;
@@ -1478,31 +1529,59 @@ export default function Home() {
     if (aedState === 'no_shock') completeAedUse();
   };
 
-  const handleTrainingSmpAnswer = (answer: string) => {
-    if (callSuccess) return;
-    const steps = getTrainingSmpSteps(scenario);
-    const current = steps[smpTrainingStep];
-    if (!current) return;
-    if (answer !== current.correct) {
-      const error = 'Неверный ответ диспетчеру: ' + current.title;
-      setMistakes(prev => prev.includes(error) ? prev : [...prev, error]);
-      setSmpFeedback('Ответ не принят. Выберите другой вариант.');
-      return;
-    }
-    setChatHistory(prev => [...prev, { sender: 'doctor', text: answer }]);
-    setSmpFeedback('');
-    if (smpTrainingStep < steps.length - 1) {
-      const nextStep = smpTrainingStep + 1;
-      setSmpTrainingStep(nextStep);
-      setSmpOptions(shuffleSmpAnswers(steps[nextStep]));
-      playAudio(steps[nextStep].prompt);
-      return;
-    }
-    const confirmation = 'Вызов принят. Не прекращайте оказание помощи пострадавшему.';
+  const finishSmpCall = () => {
+    const confirmation = 'Вызов принят! Ждите.';
     setChatHistory(prev => [...prev, { sender: 'dispatcher', text: confirmation }]);
     setCallSuccess(true);
     playAudio(confirmation);
     setTimeout(() => { setPhoneModal(false); toggleAction('call'); }, 2500);
+  };
+
+  const handleTrainingSmpAnswer = (optionId: string) => {
+    if (callSuccess) return;
+    const option = smpOptions.find(item => item.id === optionId);
+    if (!option) return;
+    setChatHistory(prev => [...prev, { sender: 'doctor', text: option.text }]);
+    setSmpFeedback('');
+
+    if (!smpInitialSent) {
+      setSmpInitialSent(true);
+      const covered = option.covers || [];
+      BLS_SMP_FIELDS.forEach(field => recordAedCriterion('call_' + field, covered.includes(field)));
+      const missing = BLS_SMP_FIELDS.filter(field => !covered.includes(field));
+      if (missing.length === 0) {
+        finishSmpCall();
+        return;
+      }
+      setSmpFollowUpQueue(missing);
+      setSmpFollowUpIndex(0);
+      const prompt = getSmpFieldPrompt(missing[0]);
+      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
+      setSmpPrompt(prompt);
+      setSmpOptions(getSmpFollowUpOptions(scenario, missing[0]));
+      playAudio(prompt);
+      return;
+    }
+
+    const currentField = smpFollowUpQueue[smpFollowUpIndex];
+    if (option.id !== 'correct') {
+      setMistakes(prev => prev.includes('Неверный ответ диспетчеру: ' + currentField) ? prev : [...prev, 'Неверный ответ диспетчеру: ' + currentField]);
+      setSmpFeedback('Диспетчер просит повторить информацию.');
+      return;
+    }
+
+    if (smpFollowUpIndex < smpFollowUpQueue.length - 1) {
+      const nextIndex = smpFollowUpIndex + 1;
+      const nextField = smpFollowUpQueue[nextIndex];
+      const prompt = getSmpFieldPrompt(nextField);
+      setSmpFollowUpIndex(nextIndex);
+      setSmpPrompt(prompt);
+      setSmpOptions(getSmpFollowUpOptions(scenario, nextField));
+      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
+      playAudio(prompt);
+      return;
+    }
+    finishSmpCall();
   };
 
   const handleSmpMessage = () => {
@@ -3176,15 +3255,15 @@ export default function Home() {
               {!callSuccess ? (
                 <div className="rounded-xl border border-gray-600 bg-gray-900/70 p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-white">Разговор с диспетчером</p>
-                    <span className="text-xs text-sky-300">Вопрос {smpTrainingStep + 1} из {getTrainingSmpSteps(scenario).length}</span>
+                    <p className="text-sm font-semibold text-white">Разговор с диспетчером · 112</p>
+                    <span className="text-xs text-sky-300">Телефон у уха</span>
                   </div>
                   <div className="rounded-lg border border-sky-700 bg-slate-800 p-3">
-                    <p className="mt-1 text-sm font-semibold text-white">{getTrainingSmpSteps(scenario)[smpTrainingStep]?.prompt}</p>
+                    <p className="mt-1 text-sm font-semibold text-white">{smpPrompt}</p>
                   </div>
                   <div className="space-y-2">
-                    {smpOptions.map((answer) => (
-                      <button key={answer} type="button" onClick={() => handleTrainingSmpAnswer(answer)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{answer}</button>
+                    {smpOptions.map((option) => (
+                      <button key={option.id} type="button" onClick={() => handleTrainingSmpAnswer(option.id)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{option.text}</button>
                     ))}
                   </div>
                   {smpFeedback && <p aria-live="polite" className="text-sm text-amber-300">{smpFeedback}</p>}
