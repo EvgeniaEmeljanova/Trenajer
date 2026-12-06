@@ -1357,6 +1357,26 @@ export default function Home() {
     };
   }, []);
 
+  // Загружаем ролики оценки дыхания только при открытии действия, чтобы они шли подряд без пауз.
+  useEffect(() => {
+    if (clothingAssessment?.actionId !== 'breathing' || !clothingAssessment.opened) return;
+    const videoUrls = ['/airway-forehead.mp4', '/airway-chin-lift.mp4', '/airway-head-tilt-listen.mp4'];
+    const preloadedVideos = videoUrls.map((url) => {
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.src = url;
+      video.load();
+      return video;
+    });
+    return () => {
+      preloadedVideos.forEach((video) => {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+    };
+  }, [clothingAssessment?.actionId, clothingAssessment?.opened]);
+
   const checkBlsActionOrder = (id: string) => {
     if (!isBlsScenario) return true;
 
@@ -3412,7 +3432,7 @@ export default function Home() {
                       key={breathingStep}
                       src={['/airway-forehead.mp4', '/airway-chin-lift.mp4', '/airway-head-tilt-listen.mp4'][breathingStep]}
                       autoPlay
-                      preload="none"
+                      preload="auto"
                       muted
                       playsInline
                       onEnded={handleBreathingVideoEnded}
