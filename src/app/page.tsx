@@ -860,6 +860,21 @@ export default function Home() {
     }
   };
 
+  const playExpertAudio = (file: string, onEnd?: () => void) => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    const audio = new Audio(file);
+    if (onEnd) {
+      audio.onended = onEnd;
+      audio.onerror = onEnd;
+    }
+    audio.play().catch(() => {
+      if (onEnd) onEnd();
+    });
+    return audio;
+  };
+
   useEffect(() => {
     if (stage !== 'iv_prep') return;
     const ready = ['tray','syringe','needles','swabs','gloves','waste'].every(id => ivPrepEquipment.includes(id)) &&
@@ -1217,6 +1232,10 @@ export default function Home() {
     if (clothingTimerRef.current) clearInterval(clothingTimerRef.current);
     clothingTimerRef.current = null;
     setClothingAssessment(null);
+    if (isBlsScenario && actionId === 'breathing') {
+      setPatientResponse('Дыхания нет!');
+      playExpertAudio('/no-breathing.mp3');
+    }
     toggleAction(actionId);
   };
 
@@ -1350,18 +1369,33 @@ export default function Home() {
     if (id === 'danger') {
       setActiveHotspot(null);
       setPatientResponse(null);
-      setShowSafetyAnimation(true);
       if (safetyAnimationTimerRef.current) clearTimeout(safetyAnimationTimerRef.current);
-      safetyAnimationTimerRef.current = setTimeout(() => {
-        setShowSafetyAnimation(false);
-        setPatientResponse('Опасности нет!');
-        if (isBlsScenario && runMode === 'training') {
-          const dangerAudio = new Audio('/notdager.mp3');
-          dangerAudio.play().catch(() => {});
-        }
-        toggleAction('danger');
-        safetyAnimationTimerRef.current = null;
-      }, 4000);
+
+      const showSafetyGesture = () => {
+        setShowSafetyAnimation(true);
+        safetyAnimationTimerRef.current = setTimeout(() => {
+          setShowSafetyAnimation(false);
+          setPatientResponse('Опасности нет!');
+          // Голос эксперта звучит после завершения жеста безопасности.
+          playExpertAudio('/safety-1.mp3');
+          toggleAction('danger');
+          safetyAnimationTimerRef.current = null;
+        }, 4000);
+      };
+
+      // В обучении сначала звучит голос Аккредика; в экзамене никаких подсказок нет.
+      if (isBlsScenario && runMode === 'training') {
+        playExpertAudio('/notdager.mp3', showSafetyGesture);
+      } else {
+        showSafetyGesture();
+      }
+      return;
+    }
+
+    if (isBlsScenario && id === 'consciousness') {
+      setPatientResponse('Пациент не реагирует.');
+      playExpertAudio('/unresponsive.mp3');
+      toggleAction(id);
       return;
     }
 
@@ -1469,19 +1503,19 @@ export default function Home() {
     }
     if (isBlsScenario && id === 'choking') {
       setPatientResponse('Пострадавший не может говорить.');
-      playAudio('Пострадавший не может говорить.');
+      playExpertAudio('/cannot-speak.mp3');
       toggleAction(id);
       return;
     }
     if (isBlsScenario && id === 'back_blows') {
       setPatientResponse('Удалить инородное тело из дыхательных путей пострадавшего не удалось!');
-      playAudio('Удалить инородное тело из дыхательных путей пострадавшего не удалось!');
+      playExpertAudio('/object-not-removed.mp3');
       toggleAction(id);
       return;
     }
     if (isBlsScenario && id === 'heimlich') {
       setPatientResponse('Инородное тело удалено. Пациент находится на полу. Окажите ему помощь.');
-      playAudio('Инородное тело удалено. Пациент находится на полу. Окажите ему помощь.');
+      playExpertAudio('/object-removed.mp3');
       setIsArrest(true);
       setVitals({ hr: 0, spo2: 0, bpSys: 0, bpDia: 0, rr: 0 });
       toggleAction(id);
@@ -1490,6 +1524,7 @@ export default function Home() {
     if (isBlsScenario && id === 'reassess_consciousness') {
       if (!needsRecoveryPosition || !blsRosc) return;
       setPatientResponse('Пациент не реагирует.');
+      playExpertAudio('/unresponsive.mp3');
       toggleAction(id);
       return;
     }
