@@ -222,7 +222,7 @@ const getTrainingSmpSteps = (scenario: ScenarioType): SmpTrainingStep[] => {
   const x=p[scenario];
   return [
     {id:'call_fact',title:'Факт вызова бригады',prompt:'Что нужно сообщить диспетчеру в начале вызова?',correct:'Прошу направить бригаду скорой медицинской помощи.',wrong:['Я просто уточняю порядок действий.','Пока не направляйте бригаду.']},
-    {id:'address',title:'Место происшествия',prompt:'Какое место происшествия нужно назвать?',correct:'Адрес: улица Ленина, дом 5.',wrong:['Адрес точно не помню.','Мы где-то в здании, найдите нас.']},
+    {id:'address',title:'Место происшествия',prompt:'Какое место происшествия нужно назвать?',correct:'Называю точный адрес учебной станции, указанный во вводных данных.',wrong:['Адрес точно не помню.','Мы где-то в здании, найдите нас.']},
     {id:'victims',title:'Количество пострадавших',prompt:'Сколько пострадавших на месте?',correct:'Один пострадавший.',wrong:['Два пострадавших.','Количество пока не уточнено.']},
     {id:'sex',title:'Пол пострадавшего',prompt:'Какой пол у пострадавшего?',correct:'Мужчина.',wrong:['Женщина.','Пол определить не удалось.']},
     {id:'age',title:'Примерный возраст',prompt:'Какой примерный возраст пострадавшего?',correct:x.age,wrong:['Ребёнок, примерно 5 лет.','Пожилой человек, примерно 80 лет.']},
@@ -3190,8 +3190,6 @@ export default function Home() {
                   {smpFeedback && <p aria-live="polite" className="text-sm text-amber-300">{smpFeedback}</p>}
                 </div>
               ) : (
-                <button onClick={() => setPhoneModal(false)} className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">Завершить звонок</button>
-              )}
                 <button onClick={() => setPhoneModal(false)} className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">Завершить звонок</button>
               )}
             </div>
