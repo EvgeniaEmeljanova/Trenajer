@@ -3337,13 +3337,13 @@ export default function Home() {
                       src="/patient_clothes_closed.png"
                       alt="Одежда пострадавшего"
                       draggable={false}
-                      className="block w-full h-auto object-contain transition-opacity duration-700 opacity-100"
+                      className={`block w-full h-auto object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-0' : 'opacity-100'}`}
                     />
                     <img
                       src="/patient_clothes_open.png"
                       alt="Одежда пострадавшего расстёгнута"
                       draggable={false}
-                      className="absolute inset-0 block h-full w-full object-contain transition-opacity duration-700 opacity-0"
+                      className={`absolute inset-0 block h-full w-full object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-100' : 'opacity-0'}`}
                     />
                     <span className="absolute inset-x-4 bottom-4 rounded-xl bg-sky-700/95 px-5 py-3 font-bold text-white shadow-lg">Расстегнуть одежду</span>
                   </button>
