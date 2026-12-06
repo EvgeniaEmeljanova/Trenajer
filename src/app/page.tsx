@@ -977,6 +977,32 @@ export default function Home() {
     setAedShockUntouched(true);
   }, [scenario]);
 
+  // Загружаем ролики проверки дыхания заранее, пока пользователь работает с другими этапами станции.
+  useEffect(() => {
+    if (!scenario.startsWith('BLS')) return;
+
+    const sources = [
+      '/airway-forehead.mp4',
+      '/airway-chin-lift.mp4',
+      '/airway-head-tilt-listen.mp4',
+    ];
+    const videos = sources.map((src) => {
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.src = src;
+      video.load();
+      return video;
+    });
+
+    return () => {
+      videos.forEach((video) => {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+    };
+  }, [scenario]);
+
   useEffect(() => {
     if (stage !== 'playing' || !scenario.startsWith('BLS') || !blsCompressionRunning || blsRosc) return;
     const timer = setInterval(() => setBlsCompressionElapsed(value => value + 1), 1000);
@@ -1327,6 +1353,15 @@ export default function Home() {
   const handleBreathingVideoEnded = () => {
     setBreathingVideoEnded(true);
     breathingVideoEndedRef.current = true;
+
+    // Первые два ролика полностью проигрываются, затем следующий начинается сразу.
+    if (breathingStep < 2) {
+      setBreathingStep((step) => step + 1);
+      setBreathingVideoEnded(false);
+      breathingVideoEndedRef.current = false;
+      return;
+    }
+
     // Таймер оценки дыхания запускается только после полного окончания третьего видео.
     if (breathingStep === 2 && clothingAssessment?.actionId === 'breathing') {
       startBreathingCountdown('breathing');
@@ -1860,6 +1895,7 @@ export default function Home() {
         setMistakes(current => current.includes(detail) ? current : [...current, detail]);
       }
 
+      // Короткая пауза нужна только для отображения результата, а не для ожидания анимации.
       setTimeout(() => {
         setChallenge(null);
         // Критерий компрессий засчитывается только при правильном ритме
@@ -1871,7 +1907,7 @@ export default function Home() {
         if (isBlsScenario) {
           setBlsCompressionRunning(true);
         }
-      }, 1500);
+      }, 250);
     }
   };
 
@@ -3419,6 +3455,7 @@ export default function Home() {
                       key={breathingStep}
                       src={['/airway-forehead.mp4', '/airway-chin-lift.mp4', '/airway-head-tilt-listen.mp4'][breathingStep]}
                       autoPlay
+                      preload="auto"
                       muted
                       playsInline
                       onEnded={handleBreathingVideoEnded}
@@ -3431,16 +3468,6 @@ export default function Home() {
                       </p>
                       {breathingStep === 2 && (
                         <p className="mt-2 text-sm font-bold text-sky-800">Оцените дыхание: смотрите на движения грудной клетки, слушайте и ощущайте выдох.</p>
-                      )}
-                      {breathingStep < 2 && (
-                        <button
-                          type="button"
-                          disabled={!breathingVideoEnded}
-                          onClick={advanceBreathingVideo}
-                          className="mt-3 w-full rounded-xl bg-sky-700 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Следующее действие
-                        </button>
                       )}
                       {breathingStep === 2 && (
                         <div className="mt-3 rounded-xl bg-sky-50 px-4 py-3">
