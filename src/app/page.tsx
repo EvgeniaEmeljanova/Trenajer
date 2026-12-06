@@ -1491,16 +1491,6 @@ export default function Home() {
       startClothingAssessment(id);
       return;
     }
-    if (isBlsScenario && id === 'airway') {
-      setAirwayActionId('airway');
-      setForeheadHandPosition({ x: 39, y: 58 });
-      setForeheadHandPlaced(false);
-      setChinHandPosition({ x: 61, y: 66 });
-      setChinHandDragging(false);
-      setChinHandPlaced(false);
-      setForeheadHandOpen(true);
-      return;
-    }
     if (isBlsScenario && id === 'breaths') {
       setAirwayActionId('breaths');
       setBlsBreathCount(0);
