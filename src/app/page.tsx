@@ -282,7 +282,8 @@ const getSmpInitialOptions = (scenario: ScenarioType) => {
     {
       id: 'wrong_details_extra',
       text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. Адрес: ${address}, вход со двора, подъезд 4. Два пострадавших, женщина примерно 80 лет. ${condition} ${help} Также направьте участкового терапевта.`,
-      covers: ['condition', 'help'],
+      covers: ['address', 'condition', 'help'],
+      extraError: true,
     },
   ];
 };
@@ -1778,6 +1779,10 @@ export default function Home() {
     if (!isCorrect) {
       const mistake = 'Неполный или неверный вызов скорой медицинской помощи.';
       setMistakes(prev => prev.includes(mistake) ? prev : [...prev, mistake]);
+    }
+    if (option.extraError) {
+      const extraMistake = 'В разговор с диспетчером добавлена лишняя, не относящаяся к вызову информация.';
+      setMistakes(prev => prev.includes(extraMistake) ? prev : [...prev, extraMistake]);
     }
 
     // В экзаменационном режиме не раскрываем ошибку до итогового разбора.
