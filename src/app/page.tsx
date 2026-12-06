@@ -1279,13 +1279,17 @@ export default function Home() {
     if (breathingStep < 2) {
       const nextStep = breathingStep + 1;
       setBreathingStep(nextStep);
-      if (nextStep === 2) startBreathingCountdown('breathing');
     }
   };
 
   const handleBreathingVideoEnded = () => {
     setBreathingVideoEnded(true);
     breathingVideoEndedRef.current = true;
+    // Таймер оценки дыхания запускается только после полного окончания третьего видео.
+    if (breathingStep === 2 && clothingAssessment?.actionId === 'breathing') {
+      startBreathingCountdown('breathing');
+      return;
+    }
     if (breathingTimerFinishedRef.current && clothingAssessment?.actionId === 'breathing') {
       finishBreathingAssessment('breathing');
     }
