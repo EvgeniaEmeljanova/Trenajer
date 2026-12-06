@@ -3266,30 +3266,62 @@ export default function Home() {
 
       {clothingAssessment && (
         <div className="absolute inset-0 bg-black/90 flex items-center justify-center z-[60] p-4">
-          <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl">
-            <button
-              type="button"
-              onClick={openClothingForAssessment}
-              aria-label="Область грудной клетки пациента"
-              className="relative block w-full cursor-pointer overflow-hidden rounded-2xl focus:outline-none"
-            >
-              <img
-                src="/patient_clothes_closed.png"
-                alt="Пациент"
-                draggable={false}
-                className={`block w-full h-auto object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-0' : 'opacity-100'}`}
-              />
-              <img
-                src="/patient_clothes_open.png"
-                alt="Пациент с открытой грудной клеткой"
-                draggable={false}
-                className={`absolute inset-0 block w-full h-full object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-100' : 'opacity-0'}`}
-              />
-            </button>
-            {runMode === 'training' && clothingAssessment.opened && (
-              <div className="absolute top-3 right-3 rounded-full bg-black/75 px-4 py-2 text-xl font-bold text-white tabular-nums">
-                {clothingAssessment.secondsLeft}
-              </div>
+          <div className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950">
+            {clothingAssessment.actionId === 'breathing' ? (
+              <>
+                <video
+                  src="/airway-head-tilt-listen.mp4"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  className="block w-full max-h-[72vh] object-contain"
+                />
+                {!clothingAssessment.opened && (
+                  <button
+                    type="button"
+                    onClick={openClothingForAssessment}
+                    className="absolute inset-x-4 bottom-4 rounded-xl bg-sky-700 px-5 py-3 font-bold text-white shadow-lg"
+                  >
+                    Начать оценку дыхания
+                  </button>
+                )}
+                {runMode === 'training' && clothingAssessment.opened && (
+                  <div className="absolute top-3 right-3 rounded-full bg-black/75 px-4 py-2 text-xl font-bold text-white tabular-nums">
+                    {clothingAssessment.secondsLeft}
+                  </div>
+                )}
+                <p className="bg-white px-4 py-3 text-center text-sm text-slate-700">
+                  Наклонитесь щекой и ухом ко рту и носу пострадавшего. Одновременно наблюдайте за движениями грудной клетки, слушайте и ощущайте выдох. Оценка — не более 10 секунд.
+                </p>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={openClothingForAssessment}
+                  aria-label="Область грудной клетки пациента"
+                  className="relative block w-full cursor-pointer overflow-hidden rounded-2xl focus:outline-none"
+                >
+                  <img
+                    src="/patient_clothes_closed.png"
+                    alt="Пациент"
+                    draggable={false}
+                    className={`block w-full h-auto object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-0' : 'opacity-100'}`}
+                  />
+                  <img
+                    src="/patient_clothes_open.png"
+                    alt="Пациент с открытой грудной клеткой"
+                    draggable={false}
+                    className={`absolute inset-0 block w-full h-full object-contain transition-opacity duration-700 ${clothingAssessment.opened ? 'opacity-100' : 'opacity-0'}`}
+                  />
+                </button>
+                {runMode === 'training' && clothingAssessment.opened && (
+                  <div className="absolute top-3 right-3 rounded-full bg-black/75 px-4 py-2 text-xl font-bold text-white tabular-nums">
+                    {clothingAssessment.secondsLeft}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
