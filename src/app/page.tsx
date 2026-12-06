@@ -255,12 +255,35 @@ const getSmpInitialOptions = (scenario: ScenarioType) => {
   const age = step('age');
   const condition = step('condition');
   const help = step('help');
+
+  // Один цельный разговор: одна правильная формулировка и четыре правдоподобные ошибки.
+  // Критерии каждого поля оцениваются отдельно по официальному чек-листу станции.
   return [
-    { id: 'complete', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition} ${help}`, covers: [...BLS_SMP_FIELDS] },
-    { id: 'missing_address', text: `Здравствуйте. Один пострадавший, ${sex.toLowerCase()}, ${age}. Он без сознания, дыхания нет. Приступаю к СЛР.`, covers: ['victims', 'sex', 'age', 'condition', 'help'] },
-    { id: 'missing_condition', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. Человеку плохо. Приступаю к СЛР.`, covers: ['address', 'victims', 'sex', 'age', 'help'] },
-    { id: 'missing_help', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition}`, covers: ['address', 'victims', 'sex', 'age', 'condition'] },
-    { id: 'wrong', text: 'Здравствуйте. Не знаю, что произошло и где мы находимся. Помогите.', covers: [] },
+    {
+      id: 'complete',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. Адрес: ${address} ${victims} ${sex}, ${age}. ${condition} ${help}`,
+      covers: [...BLS_SMP_FIELDS],
+    },
+    {
+      id: 'missing_address',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. ${victims} ${sex}, ${age}. ${condition} ${help}`,
+      covers: ['victims', 'sex', 'age', 'condition', 'help'],
+    },
+    {
+      id: 'wrong_condition',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. Адрес: ${address} ${victims} ${sex}, ${age}. Пострадавший в сознании, дышит нормально. ${help}`,
+      covers: ['address', 'victims', 'sex', 'age', 'help'],
+    },
+    {
+      id: 'missing_help_extra',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. Адрес: ${address} ${victims} ${sex}, ${age}. ${condition} Собираю анамнез и ищу медицинские документы.`,
+      covers: ['address', 'victims', 'sex', 'age', 'condition'],
+    },
+    {
+      id: 'wrong_details_extra',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. Адрес: ${address}, вход со двора, подъезд 4. Два пострадавших, женщина примерно 80 лет. ${condition} ${help} Также направьте участкового терапевта.`,
+      covers: ['condition', 'help'],
+    },
   ];
 };
 const getSmpFollowUpOptions = (scenario: ScenarioType, field: string) => {
@@ -1738,47 +1761,42 @@ export default function Home() {
     if (callSuccess) return;
     const option = smpOptions.find(item => item.id === optionId);
     if (!option) return;
-    setChatHistory(prev => [...prev, { sender: 'doctor', text: option.text }]);
-    setSmpFeedback('');
 
-    if (!smpInitialSent) {
-      setSmpInitialSent(true);
-      const covered = option.covers || [];
-      BLS_SMP_FIELDS.forEach(field => recordAedCriterion('call_' + field, covered.includes(field)));
-      const missing = BLS_SMP_FIELDS.filter(field => !covered.includes(field));
-      if (missing.length === 0) {
-        finishSmpCall();
-        return;
-      }
-      setSmpFollowUpQueue(missing);
-      setSmpFollowUpIndex(0);
-      const prompt = getSmpFieldPrompt(missing[0]);
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      setSmpPrompt(prompt);
-      setSmpOptions(getSmpFollowUpOptions(scenario, missing[0]));
-      playBlsDispatcherPrompt(missing[0], prompt);
-      return;
+    // Вызов совершается один раз: повторных вопросов и повторного выбора нет.
+    const covered = option.covers || [];
+    BLS_SMP_FIELDS.forEach(field => {
+      recordAedCriterion('call_' + field, covered.includes(field));
+    });
+
+    const isCorrect = option.id === 'complete';
+    setChatHistory(prev => [
+      ...prev,
+      { sender: 'doctor', text: option.text },
+      ...(isCorrect ? [{ sender: 'dispatcher' as const, text: 'Вызов принят! Ждите.' }] : []),
+    ]);
+
+    if (!isCorrect) {
+      const mistake = 'Неполный или неверный вызов скорой медицинской помощи.';
+      setMistakes(prev => prev.includes(mistake) ? prev : [...prev, mistake]);
     }
 
-    const currentField = smpFollowUpQueue[smpFollowUpIndex];
-    if (option.id !== 'correct') {
-      setMistakes(prev => prev.includes('Неверный ответ диспетчеру: ' + currentField) ? prev : [...prev, 'Неверный ответ диспетчеру: ' + currentField]);
-      setSmpFeedback('Диспетчер просит повторить информацию.');
-      return;
-    }
+    // В экзаменационном режиме не раскрываем ошибку до итогового разбора.
+    setSmpFeedback(
+      runMode === 'training'
+        ? (isCorrect
+            ? 'Все обязательные сведения переданы правильно.'
+            : 'В выбранном разговоре пропущены или неверно сообщены обязательные сведения. Повторного вызова не будет.')
+        : 'Разговор завершён.'
+    );
 
-    if (smpFollowUpIndex < smpFollowUpQueue.length - 1) {
-      const nextIndex = smpFollowUpIndex + 1;
-      const nextField = smpFollowUpQueue[nextIndex];
-      const prompt = getSmpFieldPrompt(nextField);
-      setSmpFollowUpIndex(nextIndex);
-      setSmpPrompt(prompt);
-      setSmpOptions(getSmpFollowUpOptions(scenario, nextField));
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      playBlsDispatcherPrompt(nextField, prompt);
-      return;
-    }
-    finishSmpCall();
+    setCallSuccess(true);
+    if (isCorrect) playExpertAudio('/call-accepted.mp3');
+
+    // Закрываем окно после единственного ответа и отмечаем действие вызова завершённым.
+    setTimeout(() => {
+      setPhoneModal(false);
+      toggleAction('call');
+    }, 2600);
   };
 
   const handleSmpMessage = () => {
@@ -3513,38 +3531,42 @@ export default function Home() {
 
       {phoneModal && (
         <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 border-2 border-blue-500 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col h-[70vh]">
-            <div className="p-4 bg-gray-900 rounded-t-2xl border-b border-gray-700 flex justify-between items-center">
-              <h3 className="text-xl font-bold text-blue-400">📞 Диспетчер СМП</h3>
-              {callSuccess && <span className="text-green-500 text-sm font-bold">Вызов принят</span>}
+          <div className="bg-gray-800 border-2 border-blue-500 rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[88vh]">
+            <div className="p-4 bg-gray-900 rounded-t-2xl border-b border-gray-700 flex justify-between items-center gap-3">
+              <h3 className="text-xl font-bold text-blue-400">📞 Вызов скорой медицинской помощи</h3>
+              {callSuccess && <span className="text-green-400 text-xs font-bold text-right">{smpFeedback || 'Разговор завершён'}</span>}
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {chatHistory.map((msg, index) => (
                 <div key={index} className={`flex ${msg.sender === 'doctor' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[90%] p-3 rounded-xl text-sm ${msg.sender === 'doctor' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}`}>
+                  <div className={`max-w-[95%] p-3 rounded-xl text-sm ${msg.sender === 'doctor' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-gray-700 text-gray-200 rounded-bl-none'}`}>
                     {msg.sender === 'dispatcher' && <span className="block text-xs text-gray-400 mb-1">Диспетчер:</span>}
                     {msg.text}
                   </div>
                 </div>
               ))}
-              {!callSuccess ? (
+              {!callSuccess && (
                 <div className="rounded-xl border border-gray-600 bg-gray-900/70 p-3 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-white">Разговор с диспетчером · 112</p>
-                    <span className="text-xs text-sky-300">Телефон у уха</span>
-                  </div>
-                  <div className="rounded-lg border border-sky-700 bg-slate-800 p-3">
-                    <p className="mt-1 text-sm font-semibold text-white">{smpPrompt}</p>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-white">Выберите один вариант разговора целиком</p>
+                    <p className="text-xs text-slate-300">Внимательно проверьте сведения перед выбором. Повторного вызова не будет.</p>
                   </div>
                   <div className="space-y-2">
-                    {smpOptions.map((option) => (
-                      <button key={option.id} type="button" onClick={() => handleTrainingSmpAnswer(option.id)} className="w-full rounded-lg bg-gray-700/80 p-3 text-left text-sm text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400">{option.text}</button>
+                    {smpOptions.map((option, index) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => handleTrainingSmpAnswer(option.id)}
+                        className="w-full rounded-lg border border-gray-600 bg-gray-700/80 p-3 text-left text-sm leading-relaxed text-gray-100 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                      >
+                        <span className="mr-2 font-bold text-sky-300">{index + 1}.</span>{option.text}
+                      </button>
                     ))}
                   </div>
-                  {smpFeedback && <p aria-live="polite" className="text-sm text-amber-300">{smpFeedback}</p>}
                 </div>
-              ) : (
-                <button onClick={() => setPhoneModal(false)} className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold">Завершить звонок</button>
+              )}
+              {callSuccess && smpFeedback && (
+                <p aria-live="polite" className="rounded-lg bg-slate-900 p-3 text-sm text-sky-200">{smpFeedback}</p>
               )}
             </div>
           </div>
