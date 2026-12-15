@@ -256,11 +256,31 @@ const getSmpInitialOptions = (scenario: ScenarioType) => {
   const condition = step('condition');
   const help = step('help');
   return [
-    { id: 'complete', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition} ${help}`, covers: [...BLS_SMP_FIELDS] },
-    { id: 'missing_address', text: `Здравствуйте. Один пострадавший, ${sex.toLowerCase()}, ${age}. Он без сознания, дыхания нет. Приступаю к СЛР.`, covers: ['victims', 'sex', 'age', 'condition', 'help'] },
-    { id: 'missing_condition', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. Человеку плохо. Приступаю к СЛР.`, covers: ['address', 'victims', 'sex', 'age', 'help'] },
-    { id: 'missing_help', text: `Здравствуйте. ${address} ${victims} ${sex}, ${age}. ${condition}`, covers: ['address', 'victims', 'sex', 'age', 'condition'] },
-    { id: 'wrong', text: 'Здравствуйте. Не знаю, что произошло и где мы находимся. Помогите.', covers: [] },
+    {
+      id: 'complete',
+      text: `Здравствуйте. Прошу направить бригаду скорой медицинской помощи. ${address} ${victims} ${sex}, ${age}. ${condition} ${help}`,
+      covers: [...BLS_SMP_FIELDS],
+    },
+    {
+      id: 'missing_address',
+      text: `Здравствуйте. Прошу направить скорую помощь. ${victims} ${sex}, ${age}. ${condition} ${help} Адрес сейчас уточнить не могу.`,
+      covers: ['victims', 'sex', 'age', 'condition', 'help'],
+    },
+    {
+      id: 'missing_condition',
+      text: `Здравствуйте. Прошу направить бригаду. ${address} ${victims} ${sex}, ${age}. Человеку стало плохо. Приступаю к СЛР. Пульс и давление измерю позже.`,
+      covers: ['address', 'victims', 'sex', 'age', 'help'],
+    },
+    {
+      id: 'wrong_details',
+      text: `Здравствуйте. ${address} Два пострадавших: женщина примерно 80 лет. Состояние стабильное, сознание сохранено. Прошу направить также полицию и пожарных.`,
+      covers: ['address'],
+    },
+    {
+      id: 'missing_help',
+      text: `Здравствуйте. Прошу направить бригаду скорой помощи. ${address} ${victims} ${sex}, ${age}. ${condition} Буду ждать бригаду, помощь пока не оказываю.`,
+      covers: ['address', 'victims', 'sex', 'age', 'condition'],
+    },
   ];
 };
 const getSmpFollowUpOptions = (scenario: ScenarioType, field: string) => {
@@ -1735,49 +1755,32 @@ export default function Home() {
   };
 
   const handleTrainingSmpAnswer = (optionId: string) => {
-    if (callSuccess) return;
+    // Вызов выполняется один раз: после выбора любого варианта повторный ответ недоступен.
+    if (callSuccess || smpInitialSent) return;
     const option = smpOptions.find(item => item.id === optionId);
     if (!option) return;
+
+    setSmpInitialSent(true);
     setChatHistory(prev => [...prev, { sender: 'doctor', text: option.text }]);
     setSmpFeedback('');
 
-    if (!smpInitialSent) {
-      setSmpInitialSent(true);
-      const covered = option.covers || [];
-      BLS_SMP_FIELDS.forEach(field => recordAedCriterion('call_' + field, covered.includes(field)));
-      const missing = BLS_SMP_FIELDS.filter(field => !covered.includes(field));
-      if (missing.length === 0) {
-        finishSmpCall();
-        return;
-      }
-      setSmpFollowUpQueue(missing);
-      setSmpFollowUpIndex(0);
-      const prompt = getSmpFieldPrompt(missing[0]);
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      setSmpPrompt(prompt);
-      setSmpOptions(getSmpFollowUpOptions(scenario, missing[0]));
-      playBlsDispatcherPrompt(missing[0], prompt);
-      return;
+    const covered = option.covers || [];
+    BLS_SMP_FIELDS.forEach(field => recordAedCriterion('call_' + field, covered.includes(field)));
+
+    const missing = BLS_SMP_FIELDS.filter(field => !covered.includes(field));
+    if (missing.length > 0) {
+      setMistakes(prev => prev.includes('Неполная или неверная информация при однократном вызове СМП')
+        ? prev
+        : [...prev, 'Неполная или неверная информация при однократном вызове СМП']);
+    }
+    if (optionId !== 'complete') {
+      setMistakes(prev => prev.includes('Выбран неверный вариант разговора с диспетчером')
+        ? prev
+        : [...prev, 'Выбран неверный вариант разговора с диспетчером']);
     }
 
-    const currentField = smpFollowUpQueue[smpFollowUpIndex];
-    if (option.id !== 'correct') {
-      setMistakes(prev => prev.includes('Неверный ответ диспетчеру: ' + currentField) ? prev : [...prev, 'Неверный ответ диспетчеру: ' + currentField]);
-      setSmpFeedback('Диспетчер просит повторить информацию.');
-      return;
-    }
-
-    if (smpFollowUpIndex < smpFollowUpQueue.length - 1) {
-      const nextIndex = smpFollowUpIndex + 1;
-      const nextField = smpFollowUpQueue[nextIndex];
-      const prompt = getSmpFieldPrompt(nextField);
-      setSmpFollowUpIndex(nextIndex);
-      setSmpPrompt(prompt);
-      setSmpOptions(getSmpFollowUpOptions(scenario, nextField));
-      setChatHistory(prev => [...prev, { sender: 'dispatcher', text: prompt }]);
-      playBlsDispatcherPrompt(nextField, prompt);
-      return;
-    }
+    // Диспетчер принимает вызов независимо от полноты выбранного сообщения;
+    // оценка фиксируется по полям, но дополнительных вопросов и повторного звонка нет.
     finishSmpCall();
   };
 
